@@ -3,6 +3,7 @@
   "version": "0.5.2",
   "private": true,
   "scripts": {
+    "test": "node --test tests/*.test.mjs",
     "start": "react-native start --host 0.0.0.0",
     "webos": "react-native run-webos",
     "webos:dev": "react-native dev-webos",

@@ -6,3 +6,18 @@ Experimental live commercial masking: opt in via Auto mask in playback controls.
 
 ## 0.5.2 diagnostic build
 VOD diagnostics show playlist request levels, video signature changes and manual ad annotations with playback positions. Save report stores the latest report in AsyncStorage and prints VOD_REPORT to the application log. No playback URL or ad behavior changes. HTTP 400 may persist; the probe now distinguishes failing levels and response types. Native build and remote focus require device testing.
+
+## 0.9.18 ad-free films
+Films and episodes open without ads. The app reads Pluto's playlists, keeps the segments that belong to the film (told apart by their addresses) and gives the TV a playlist with only those. Nothing is remuxed or stored, so all of the film can be seeked at once. Live channels are unchanged.
+
+The player tries these in order and moves on when one fails:
+
+1. **Ad-free**: the local service (`pluto-streamer`) fetches each segment when the TV asks for it and shifts its time codes, so the whole film runs on one clock. Audio and video data are not touched.
+2. **Ad-free Direct**: the TV fetches the same segments from Pluto itself and has to handle the clock restarting after each removed break.
+3. **Direct (with ads)**: Pluto's own stream. Used when the film can't be told from the ads; the reason is shown beside the buttons.
+
+Positions are saved in film time, not counting ads. Diagnostics lists what was removed.
+
+- `src/services/adfree.js`: the filter and playlists. `src/services/film.js`: its connection to the app.
+- `native-integration/v0918-adfree/`: the service. The app and `pluto-streamer` must both be 0.9.18.
+- `npm test` runs the filter's tests, which include a real Pluto ad break.

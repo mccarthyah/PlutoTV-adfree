@@ -6,7 +6,7 @@ export const localPlaylist = base + '/hls/index.m3u8';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const expectedServiceVersion = '0.9.15-exp3';
+const expectedServiceVersion = '0.9.18';
 const expectedModuleVersion = '0.9.12';
 
 let generation = 0;
@@ -290,3 +290,22 @@ export function prepareNative(
 }
 
 export function reportNativePosition(position) { return call(`/position/${Math.max(0,position).toFixed(3)}`, "POST"); }
+
+// Ad-free (patched): hands the service the film's segments, which it then fetches, decrypts and
+// re-times one at a time as the player asks for them. Resolves to segment number -> address.
+export function prepareSegments(table, cancelled) {
+  const ticket = ++generation;
+  const isCancelled = () => ticket !== generation || cancelled();
+
+  return serialize(async () => {
+    try {
+      await ensureService(isCancelled);
+      const {session} = await call('/segments', 'POST', table, 20000);
+      if (isCancelled()) throw new Error('Cancelled');
+      return number => `${base}/seg/${session}/${number}.ts`;
+    } catch (error) {
+      await shutdownService().catch(() => {});
+      throw error;
+    }
+  });
+}

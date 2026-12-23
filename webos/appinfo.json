@@ -1,6 +1,6 @@
 {
   "id": "com.velocedigital.plutotv",
-  "version": "0.9.17",
+  "version": "0.9.18",
   "vendor": "DwarfBox",
   "type": "native",
   "main": "rnwebos",
