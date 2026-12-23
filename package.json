@@ -1,0 +1,23 @@
+{
+  "name": "nativeapp",
+  "version": "0.5.2",
+  "private": true,
+  "scripts": {
+    "start": "react-native start --host 0.0.0.0",
+    "webos": "react-native run-webos",
+    "webos:dev": "react-native dev-webos",
+    "webos:log": "react-native log-webos"
+  },
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "^2.2.0",
+    "react": "^19.3.0",
+    "react-native": "0.88.1",
+    "react-native-webos-core": "^0.2.2"
+  },
+  "devDependencies": {
+    "@react-native-community/cli": "^21.1.0",
+    "@react-native/babel-preset": "0.88.1",
+    "@react-native/community-cli-plugin": "0.88.1",
+    "@react-native/metro-config": "0.88.1"
+  }
+}

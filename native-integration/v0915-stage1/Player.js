@@ -1,0 +1,1052 @@
+import {
+  localPlaylist,
+  nativeStatus,
+  stopNative,
+  prepareNative
+} from './services/nativeStreamer';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {inspectVod} from './services/vodProbe';
+import {adSignal} from './services/adEvents';
+import {liveSource, probeManifest} from './services/session';
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+} from 'react';
+
+import {
+  View,
+  Text,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  BackHandler,
+} from 'react-native';
+
+import {
+  Video,
+  useTVEventHandler,
+} from 'react-native-webos-core';
+
+function Button({title, onPress, preferred = false}) {
+  return (
+    <Pressable
+      hasTVPreferredFocus={preferred}
+      onPress={onPress}
+      style={({focused}) => [
+        S.button,
+        focused && S.focused,
+      ]}>
+      {({focused}) => (
+        <Text style={[
+          S.buttonText,
+          focused && {color: '#111111'},
+        ]}>
+          {title}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
+function clock(seconds) {
+  const value = Number.isFinite(seconds)
+    ? Math.max(0, Math.floor(seconds))
+    : 0;
+
+  const hours = Math.floor(value / 3600);
+  const minutes = Math.floor(value / 60) % 60;
+  const secs = value % 60;
+
+  return (hours ? hours + ':' : '') +
+    String(minutes).padStart(2, '0') + ':' +
+    String(secs).padStart(2, '0');
+}
+
+function formatOf(uri) {
+  if (/m3u8/i.test(uri)) return 'HLS';
+  if (/\.mpd(\?|$)|format=mpd/i.test(uri)) return 'DASH';
+  if (/\.mp4(\?|$)/i.test(uri)) return 'MP4';
+  if (/\.mkv(\?|$)/i.test(uri)) return 'MKV';
+  return 'Automatic';
+}
+
+function describeError(data) {
+  const error = data?.error || data || {};
+  const code = error.errorCode;
+  const text = error.errorText || 'Unknown playback error';
+
+  switch (String(code)) {
+    case '100':
+      return '100: LG media playback failed.';
+
+    case '104':
+      return '104: LG media player could not load the source.';
+
+    case '300':
+      return '300: Native playback failed. Check manifest diagnostics below.';
+
+    case '203':
+      return '203: LG could not identify or initialize the AV format.';
+
+    case 'timeout':
+      return 'The media source did not load within 30 seconds.';
+
+    default:
+      return String(code || '') + ': ' + text;
+  }
+}
+
+export default function Player({
+  movie,
+  resume,
+  save,
+  exit,
+}) {
+  const video = useRef(null);
+  const positionRef = useRef(resume || 0);
+  const lastSave = useRef(Date.now());
+  const lastBuffer = useRef(null);
+
+  const [position, setPosition] = useState(resume || 0);
+  const [duration, setDuration] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [status, setStatus] = useState('Loading');
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const [uri, setUri] = useState(movie.uri);
+
+  const [nativeMode, setNativeMode] = useState(false);
+  const [nativeBusy, setNativeBusy] = useState(!!movie.plutoVod);
+  const [buffered, setBuffered] = useState(0);
+  const [nativeComplete, setNativeComplete] = useState(false);
+  const [barFocused, setBarFocused] = useState(false);
+  const [barWidth, setBarWidth] = useState(0);
+  const progressRef = useRef(null);
+  const progressBounds = useRef(null);
+  const pointerDown = useRef(null);
+  const lastAdvance = useRef(Date.now());
+  const recoveryCount = useRef(0);
+  const autoStarted = useRef(false);
+  const [nativeInfo, setNativeInfo] = useState('');
+
+  const nativeGeneration = useRef(0);
+  const nativeOwned = useRef(false);
+  const nativePending = useRef(null);
+
+  useEffect(() => () => {
+    nativeGeneration.current++;
+
+    if (nativeOwned.current) {
+      Promise.resolve(nativePending.current)
+        .catch(() => {})
+        .then(() => stopNative())
+        .catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!nativeMode) return;
+
+    let active = true;
+
+    const timer = setInterval(() => {
+      nativeStatus().then(s => {
+        if (active) {
+          setBuffered(Number(s.buffered_seconds) || 0);
+          setNativeComplete(s.state === 'complete');
+          setNativeInfo(
+            `${s.state} · ${Math.round(s.buffered_seconds)}s · ${s.cache_mib} MiB`
+          );
+        }
+      }).catch(() => {
+        if (active) {
+          setNativeInfo('Native service unavailable');
+        }
+      });
+    }, 2000);
+
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [nativeMode]);
+
+  async function switchNative(automatic = false) {
+
+    if (nativeBusy && automatic !== true) return;
+
+    const generation = ++nativeGeneration.current;
+
+    const cancelled = () =>
+      generation !== nativeGeneration.current;
+
+    setNativeBusy(true);
+    setPaused(true);
+    setError('');
+    setLoaded(false);
+
+    setStatus(nativeMode
+      ? 'Restoring direct playback'
+      : 'Preparing native stream');
+
+    const savedPosition = positionRef.current;
+
+    setBuffered(0);
+    setNativeComplete(false);
+    recoveryCount.current = 0;
+
+    const reset = nextUri => {
+      setUri(nextUri);
+      setStart(savedPosition);
+      setPosition(savedPosition);
+      positionRef.current = savedPosition;
+      lastAdvance.current = Date.now();
+      setDuration(0);
+      setAttempt(n => n + 1);
+      setPaused(false);
+    };
+
+    try {
+
+      if (nativeMode) {
+
+        await stopNative();
+        nativeOwned.current = false;
+
+        if (!cancelled()) {
+          setNativeMode(false);
+          reset(movie.uri);
+          setStatus('Loading direct stream');
+        }
+
+      } else {
+
+        nativeOwned.current = true;
+
+        const pending = prepareNative(
+          movie.uri,
+          cancelled,
+          s => {
+            if (!cancelled()) {
+              setBuffered(Number(s.buffered_seconds) || 0);
+              setNativeComplete(s.state === 'complete');
+              setNativeInfo(
+                `${s.state} · ${Math.round(s.buffered_seconds)}s · ${s.cache_mib} MiB`
+              );
+            }
+          }
+        );
+
+        nativePending.current = pending;
+
+        let ready = await pending;
+        const deadline = Date.now() + 180000;
+
+        while (
+          !cancelled() &&
+          ready.state === 'processing' &&
+          ready.buffered_seconds < savedPosition + 15
+        ) {
+          if (Date.now() > deadline) {
+            throw new Error('Resume buffering timed out');
+          }
+
+          await new Promise(r => setTimeout(r, 1000));
+
+          if (cancelled()) return;
+
+          ready = await nativeStatus();
+        }
+
+        if (cancelled()) return;
+
+        if (!['processing', 'complete'].includes(ready.state)) {
+          throw new Error('Native preparation stopped');
+        }
+
+        setBuffered(Number(ready.buffered_seconds) || 0);
+        setNativeComplete(ready.state === 'complete');
+
+        if (!cancelled()) {
+          setNativeMode(true);
+          reset(localPlaylist);
+          setStatus('Loading native stream');
+        }
+      }
+
+    } catch (e) {
+
+      if (!cancelled()) {
+
+        if (nativeOwned.current) {
+          await stopNative().catch(() => {});
+        }
+
+        nativeOwned.current = false;
+
+        if (!cancelled()) {
+          setNativeMode(false);
+          reset(movie.uri);
+          setNativeInfo(String(e));
+          setStatus('Native test failed; direct playback');
+        }
+      }
+
+    } finally {
+
+      if (!cancelled()) setNativeBusy(false);
+
+    }
+  }
+
+  const [probe, setProbe] = useState('');
+  const recovering = useRef(false);
+  const autoRetried = useRef(false);
+  useEffect(() => {let active=true; setProbe('Checking manifest…'); if(movie.plutoLive) probeManifest(uri).then(v=>{if(active)setProbe(v);}); else if(movie.plutoVod && uri === localPlaylist) setProbe('Native normalized HLS'); else if(movie.plutoVod) inspectVod(uri).then(v=>{if(active)setProbe(v);}); else setProbe(''); return ()=>{active=false;};}, [uri, attempt]);
+  const [start, setStart] = useState(resume || 0);
+  const [controls, setControls] = useState(true);
+  const [diagnostics, setDiagnostics] = useState(false);
+  const [events, setEvents] = useState([]);
+  const [marks, setMarks] = useState([]);
+  const [signature, setSignature] = useState('Unknown');
+  const [reportStatus, setReportStatus] = useState('');
+  const signatureRef = useRef('');
+  const history = useRef([]);
+  const reportKey = '@pluto-webos/vod-diagnostics';
+  function mark(kind) {
+    const entry = {kind, position: Math.round(positionRef.current), signature: signatureRef.current || 'Unknown'};
+    setMarks(previous => [...previous, entry]);
+    logEvent(kind, entry);
+  }
+  async function storeReport() {
+    const report = {title: movie.title, id: movie.id, catalogueSeconds: movie.expectedSeconds, playerSeconds: duration, probe, marks, events: history.current};
+    try {await AsyncStorage.setItem(reportKey, JSON.stringify(report)); setReportStatus('Report saved locally'); console.log('VOD_REPORT', JSON.stringify(report));}
+    catch (_) {setReportStatus('Report save failed');}
+  }
+
+  const [resolution, setResolution] = useState(null);
+  const [buffering, setBuffering] = useState(false);
+  const [bufferCount, setBufferCount] = useState(0);
+
+  const displayDuration = nativeMode
+    ? nativeComplete
+      ? buffered
+      : Math.max(
+          Number(movie.expectedSeconds) || 0,
+          buffered,
+          position
+        )
+    : duration || Number(movie.expectedSeconds) || 0;
+
+  const seekLimit = nativeMode
+    ? Math.max(0, buffered - (nativeComplete ? 0 : 2))
+    : displayDuration;
+
+  useEffect(() => {
+    if (movie.plutoVod && !autoStarted.current) {
+      autoStarted.current = true;
+      switchNative(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!nativeMode || nativeBusy || paused || !loaded || error) {
+      return;
+    }
+
+    lastAdvance.current = Date.now();
+
+    const timer = setInterval(() => {
+      if (recoveryCount.current >= 1) return;
+      if (Date.now() - lastAdvance.current < 25000) return;
+      if (buffered < positionRef.current + 15) return;
+
+      recoveryCount.current++;
+      lastAdvance.current = Date.now();
+
+      logEvent('NATIVE WATCHDOG', {
+        position: positionRef.current
+      });
+
+      retry(false);
+    }, 3000);
+
+    return () => clearInterval(timer);
+  }, [nativeMode, nativeBusy, paused, loaded, error, buffered]);
+
+  const [audioTracks, setAudioTracks] = useState([]);
+  const [textTracks, setTextTracks] = useState([]);
+
+  const [audioIndex, setAudioIndex] = useState(-1);
+  const [textIndex, setTextIndex] = useState(-1);
+
+  const [rate, setRate] = useState(1);
+  const [volume, setVolume] = useState(1);
+  const [autoAds, setAutoAds] = useState(false);
+  const [adActive, setAdActive] = useState(false);
+  const [manualMask, setManualMask] = useState(false);
+  const [adCount, setAdCount] = useState(0);
+  const adRef = useRef(false);
+  const adTimer = useRef(null);
+  const masked = movie.plutoLive && (manualMask || (autoAds && adActive));
+  function clearAd() {
+    clearTimeout(adTimer.current);
+    adRef.current = false;
+    setAdActive(false);
+  }
+  function handleAd(data) {
+    if (!movie.plutoLive) return;
+    const signal = adSignal(data);
+    if (signal === null) return;
+    if (!signal) { clearAd(); return; }
+    if (adRef.current) return;
+    adRef.current = true;
+    setAdActive(true);
+    setAdCount(n => n + 1);
+    adTimer.current = setTimeout(clearAd, 180000);
+  }
+  useEffect(() => () => clearTimeout(adTimer.current), []);
+  useEffect(() => { clearAd(); setManualMask(false); }, [uri, attempt]);
+
+  const source = useMemo(() => ({
+    uri,
+    ...(start > 0
+      ? {startPosition: Math.round(start * 1000)}
+      : {}),
+  }), [uri, start]);
+
+  function logEvent(name, data) {
+    let detail = '';
+
+    try {
+      detail = JSON.stringify(data || {});
+    } catch (_) {
+      detail = String(data);
+    }
+
+    const entry = {
+      time: new Date().toISOString().slice(11, 19),
+      name,
+      position: Math.round(positionRef.current),
+      detail: detail.slice(0, 500),
+    };
+
+    history.current = [...history.current.slice(-299), entry];
+    console.log('PLAYER', name, entry.detail);
+
+    setEvents(previous => [
+      ...previous.slice(-39),
+      entry,
+    ]);
+  }
+
+  function leave() {
+    save(movie.id, positionRef.current);
+    exit();
+  }
+
+  function toggle() {
+    if (!loaded || error) return;
+
+    setPaused(value => !value);
+    setControls(true);
+  }
+
+  async function seek(delta) {
+    if (nativeBusy || movie.type === 'live' || !loaded || error || !video.current?.seek) return;
+
+    const requested = positionRef.current + delta;
+
+    const next = Math.max(
+      0,
+      seekLimit > 0
+        ? Math.min(seekLimit, requested)
+        : nativeMode ? 0 : requested
+    );
+
+    lastAdvance.current = Date.now();
+
+    try {
+      await video.current.seek(next);
+      logEvent('SEEK REQUEST', {position: next});
+    } catch (e) {
+      logEvent('SEEK ERROR', {message: String(e)});
+    }
+  }
+
+  async function retry(fromBeginning = false) {
+    if(recovering.current || nativeBusy) return;
+    if(movie.plutoLive) {
+      recovering.current=true;
+      setStatus('Renewing streaming session');
+      try {setUri(await liveSource(movie.id,true));} catch(e) {setError('Session renewal failed: '+String(e));setStatus('Playback failed');return;} finally {recovering.current=false;}
+    }
+    const next = fromBeginning
+      ? 0
+      : positionRef.current;
+
+    setStart(next);
+    setPosition(next);
+    positionRef.current = next;
+
+    setError('');
+    setLoaded(false);
+    setDuration(0);
+    setResolution(null);
+    setBuffering(false);
+    lastBuffer.current = null;
+
+    setAudioTracks([]);
+    setTextTracks([]);
+    setAudioIndex(-1);
+    setTextIndex(-1);
+
+    setStatus('Retrying');
+    setPaused(false);
+    setAttempt(value => value + 1);
+
+    logEvent('RETRY', {position: next});
+  }
+
+  function cycleAudio() {
+    if (!audioTracks.length) return;
+
+    setAudioIndex(value =>
+      (value + 1) % audioTracks.length
+    );
+  }
+
+  function cycleSubtitles() {
+    if (!textTracks.length) return;
+
+    setTextIndex(value =>
+      value + 1 >= textTracks.length
+        ? -1
+        : value + 1
+    );
+  }
+
+  function cycleRate() {
+    const rates = [0.75, 1, 1.25, 1.5, 2];
+
+    setRate(value =>
+      rates[(rates.indexOf(value) + 1) % rates.length]
+    );
+  }
+
+  useEffect(() => {
+    logEvent('SOURCE', {
+      title: movie.title,
+      format: formatOf(movie.uri),
+      startPosition: resume || 0,
+    });
+
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        leave();
+        return true;
+      }
+    );
+
+    return () => subscription.remove();
+  }, []);
+
+  useTVEventHandler(event => {
+    if (!event || event.eventKeyAction !== 0) return;
+
+    if (event.eventType === 'playPause') toggle();
+
+    if (!diagnostics && (barFocused || !controls)) {
+      if (event.eventType === 'left') seek(-10);
+      if (event.eventType === 'right') seek(10);
+    }
+
+    if (event.eventType === 'play' && loaded && !error) {
+      setPaused(false);
+    }
+
+    if (event.eventType === 'pause') {
+      setPaused(true);
+    }
+  });
+
+  const selectedAudio = audioIndex >= 0
+    ? {type: 'index', value: audioTracks[audioIndex]?.index ?? audioIndex}
+    : undefined;
+
+  const selectedText = textIndex >= 0
+    ? {type: 'index', value: textTracks[textIndex]?.index ?? textIndex}
+    : {type: 'disabled'};
+
+  return (
+    <View style={S.root}>
+      {!nativeBusy && <Video
+        key={attempt}
+        ref={video}
+        source={source}
+        paused={paused}
+        rate={rate}
+        volume={masked ? 0 : volume}
+        resizeMode="contain"
+        loadTimeout={30000}
+        selectedAudioTrack={selectedAudio}
+        selectedTextTrack={selectedText}
+        style={StyleSheet.absoluteFill}
+
+        onLoad={data => {
+          setLoaded(true);
+          setDuration(data.duration || 0);
+          setResolution(data.naturalSize || null);
+          setAudioTracks(data.audioTracks || []);
+          setStatus('Ready');
+          logEvent('LOAD', data);
+        }}
+
+        onProgress={data => {
+          const time = Number(data.currentTime);
+
+          if (!Number.isFinite(time)) return;
+
+          if (Math.abs(time - positionRef.current) > 0.05) {
+            lastAdvance.current = Date.now();
+          }
+
+          positionRef.current = time;
+          setPosition(time);
+
+          if (Number.isFinite(data.duration) && data.duration > 0) {
+            setDuration(data.duration);
+          }
+
+          if (Date.now() - lastSave.current >= 10000) {
+            lastSave.current = Date.now();
+            save(movie.id, time);
+          }
+        }}
+
+        onSeek={data => {
+          logEvent('SEEK COMPLETE', data);
+        }}
+
+        onTextTracks={data => {
+          setTextTracks(data.textTracks || []);
+          logEvent('SUBTITLE TRACKS', data);
+        }}
+
+        onBuffer={data => {
+          const active = !!data.isBuffering;
+
+          setBuffering(active);
+
+          if (active && lastBuffer.current !== true) {
+            setBufferCount(value => value + 1);
+          }
+
+          lastBuffer.current = active;
+          setStatus(active ? 'Buffering' : 'Ready');
+
+          logEvent('BUFFER', data);
+        }}
+
+        onMediaEvent={data => {
+          if (!data) return;
+          handleAd(data);
+
+          // Avoid filling the diagnostic log with time updates.
+          const keys = Object.keys(data);
+
+          if (keys.length && keys.every(key =>
+            ['currentTime', 'playTime'].includes(key)
+          )) return;
+
+          if (movie.plutoVod && data.videoInfo) {
+            const v = data.videoInfo.VUI || {};
+            const sig = [v.matrixCoeffs, v.colorPrimaries, v.transferCharacteristics].map(x => x ?? '?').join('/');
+            if (sig !== signatureRef.current) {
+              signatureRef.current = sig; setSignature(sig);
+              logEvent('VIDEO CHANGE', {signature: sig});
+            }
+            return;
+          }
+          logEvent('NATIVE', data);
+        }}
+
+        onError={data => {
+          clearAd();
+          setManualMask(false);
+          setError(describeError(data));
+          setStatus('Playback failed');
+          setLoaded(false);
+          setPaused(true);
+          setBuffering(false);
+          setControls(true);
+
+          logEvent('ERROR', data);
+          if (nativeMode && !nativeBusy) {
+            switchNative(false);
+            return;
+          }
+
+          if(movie.plutoLive && !autoRetried.current) {autoRetried.current=true; retry(true);}
+        }}
+
+        onEnd={() => {
+          positionRef.current = 0;
+          save(movie.id, 0);
+          exit();
+        }}
+      />}
+
+      {masked && <View pointerEvents="none" style={S.adMask}><Text style={S.title}>Commercial break</Text><Text style={S.info}>Playback continues in the background</Text></View>}
+      {masked && !controls && <View style={{position:'absolute',left:20,bottom:20}}><Button title="Restore picture" onPress={() => {setManualMask(false);setAutoAds(false);clearAd();}} /></View>}
+      {controls && (
+        <>
+          <View style={S.header}>
+            <Text style={S.title}>{movie.title}</Text>
+
+            <Text style={S.info}>
+              {formatOf(movie.uri)} · {status}
+              {resolution
+                ? ' · ' + resolution.width + 'x' + resolution.height
+                : ''}
+            </Text>
+          </View>
+
+          <View style={S.overlay}>
+            <Pressable
+              focusable={movie.type !== 'live'}
+              onFocus={() => setBarFocused(true)}
+              onBlur={() => setBarFocused(false)}
+              ref={progressRef}
+              onLayout={e => {
+                setBarWidth(e.nativeEvent.layout.width);
+                progressRef.current?.measureInWindow?.((x, y, width, height) => {
+                  progressBounds.current = {x, y, width, height};
+                });
+              }}
+              onPressIn={e => {
+                const {pageX, pageY, locationX} = e.nativeEvent;
+                pointerDown.current = {pageX, pageY, locationX, time: Date.now()};
+              }}
+              onPress={e => {
+                const down = pointerDown.current;
+                pointerDown.current = null;
+                const event = down && Date.now()-down.time < 1500 ? down : e.nativeEvent;
+                const bounds = progressBounds.current;
+                const x = bounds && Number.isFinite(event.pageX) && Number.isFinite(event.pageY) &&
+                  event.pageY >= bounds.y && event.pageY <= bounds.y+bounds.height
+                  ? event.pageX-bounds.x : event.locationX;
+                logEvent('PROGRESS PRESS', {x, width: barWidth, pageX: event.pageX});
+                if (movie.type !== 'live' && barWidth > 0 && displayDuration > 0 &&
+                    Number.isFinite(x) && x >= 0 && x <= barWidth) {
+                  seek(x/barWidth*displayDuration-positionRef.current);
+                }
+              }}
+              style={[
+                S.progress,
+                barFocused && S.progressFocused,
+              ]}>
+              <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                <View style={[
+                  S.bufferFill,
+                  {
+                    width: (
+                      displayDuration > 0
+                        ? Math.min(100, buffered / displayDuration * 100)
+                        : 0
+                    ) + '%',
+                  },
+                ]} />
+
+                <View style={[
+                  S.fill,
+                  {
+                    width: (
+                      displayDuration > 0
+                        ? Math.min(100, position / displayDuration * 100)
+                        : 0
+                    ) + '%',
+                  },
+                ]} />
+              </View>
+            </Pressable>
+
+            <Text style={S.timestamps}>
+              {clock(position)} / {
+                displayDuration > 0
+                  ? clock(displayDuration)
+                  : '--:--'
+              }
+              {nativeMode && !nativeComplete ? ' ~' : ''}
+              {buffering ? ' · Buffering' : ''}
+            </Text>
+
+            <View style={S.row}>
+              {movie.type !== 'live' && <Button title="-30 sec" onPress={() => seek(-30)} />}
+
+              <Button
+                title={error ? 'Unavailable' : paused ? 'Play' : 'Pause'}
+                preferred={!error}
+                onPress={toggle}
+              />
+
+              {movie.type !== 'live' && <Button title="+30 sec" onPress={() => seek(30)} />}
+
+              <Button
+                title="Audio"
+                onPress={cycleAudio}
+              />
+
+              <Button
+                title="Subtitles"
+                onPress={cycleSubtitles}
+              />
+
+              <Button
+                title={rate + 'x'}
+                onPress={cycleRate}
+              />
+
+              <Button
+                title={volume === 0 ? 'Unmute' : 'Mute'}
+                onPress={() => setVolume(v => v === 0 ? 1 : 0)}
+              />
+
+              {movie.plutoLive && <Button title={autoAds ? 'Auto mask: On' : 'Auto mask: Off'} onPress={() => setAutoAds(v => !v)} />}
+              {movie.plutoLive && <Button title={masked ? 'Restore picture' : 'Mask break'} onPress={() => {if(masked){setManualMask(false);setAutoAds(false);clearAd();}else setManualMask(true);}} />}
+              <Button
+                title="Diagnostics"
+                onPress={() => setDiagnostics(value => !value)}
+              />
+
+              <Button
+                title="Hide"
+                onPress={() => {
+                  setControls(false);
+                  setDiagnostics(false);
+                }}
+              />
+
+              <Button title="Back" onPress={leave} />
+            </View>
+
+            {movie.plutoVod && <View style={S.row}>
+              <Button
+                title={nativeBusy
+                  ? 'Preparing...'
+                  : nativeMode
+                    ? 'Direct playback'
+                    : 'Native playback'}
+                onPress={() => switchNative(false)}
+              />
+              <Text style={S.info}>{nativeInfo}</Text>
+            </View>}
+
+            <Text style={S.info}>
+              Audio: {
+                audioIndex >= 0
+                  ? audioTracks[audioIndex]?.language || audioIndex
+                  : 'Default'
+              }
+              {' · Subtitles: '}
+              {
+                textIndex >= 0
+                  ? textTracks[textIndex]?.language || textIndex
+                  : 'Off'
+              }
+            </Text>
+
+            {!!error && (
+              <>
+                <Text style={S.error}>{error}</Text>
+                <Text style={S.info}>{probe}</Text>
+
+                <View style={S.row}>
+                  <Button
+                    title="Retry playback"
+                    preferred
+                    onPress={() => retry(false)}
+                  />
+
+                  <Button
+                    title="Restart from beginning"
+                    onPress={() => retry(true)}
+                  />
+                </View>
+              </>
+            )}
+          </View>
+        </>
+      )}
+
+      {!controls && (
+        <View style={S.restore}>
+          <Button
+            title="Show controls"
+            preferred
+            onPress={() => setControls(true)}
+          />
+        </View>
+      )}
+
+      {diagnostics && (
+        <View style={S.diagnostics}>
+          <Text style={S.title}>Playback diagnostics</Text>
+
+          <Text style={S.info}>
+            Format: {formatOf(uri)} · {probe}
+          </Text>
+
+          <Text style={S.info}>
+            Loaded: {loaded ? 'Yes' : 'No'}
+            {' · Buffers: '}{bufferCount}
+            {' · Retries: '}{attempt}
+          </Text>
+
+          <Text style={S.info}>Catalogue duration: {movie.expectedSeconds || 0}s · Player duration: {Math.round(duration)}s</Text>
+          <Text style={S.info}>
+            Audio tracks: {audioTracks.length}
+            {' · Subtitle tracks: '}{textTracks.length}
+          </Text>
+
+          {movie.plutoLive && <Text style={S.info}>Ad starts detected: {adCount} · {adActive ? 'Break active' : 'No active break'} · Auto mask {autoAds ? 'on' : 'off'}</Text>}
+          {movie.plutoVod && <>
+            <Text style={S.info}>Position {clock(position)} · Video {signature} · Marks {marks.length}</Text>
+            <View style={S.row}>
+              <Button title="Mark Ad Start" onPress={() => mark('AD START')} />
+              <Button title="Mark Ad End" onPress={() => mark('AD END')} />
+              <Button title="Save report" onPress={storeReport} />
+            </View>
+            {!!reportStatus && <Text style={S.info}>{reportStatus}</Text>}
+            {marks.slice(-4).map((m,i) => <Text key={i} style={S.log}>{m.kind} {clock(m.position)} · {m.signature}</Text>)}
+          </>}
+          <ScrollView style={{flex: 1}}>
+            {events.slice().reverse().map((event, index) => (
+              <Text key={index} style={S.log}>
+                {event.time} · {clock(event.position)} {event.name}
+                {'\n'}{event.detail}
+              </Text>
+            ))}
+          </ScrollView>
+
+          <Button
+            title="Close diagnostics"
+            onPress={() => setDiagnostics(false)}
+          />
+        </View>
+      )}
+    </View>
+  );
+}
+
+const S = StyleSheet.create({
+  adMask: { ...StyleSheet.absoluteFillObject, backgroundColor: "#000000", alignItems: "center", justifyContent: "center" },
+  root: {
+    flex: 1,
+    backgroundColor: 'transparent',
+  },
+  header: {
+    position: 'absolute',
+    top: 25,
+    left: 35,
+    padding: 18,
+    backgroundColor: '#000000BB',
+  },
+  title: {
+    color: '#FFFFFF',
+    fontSize: 36,
+    fontWeight: 'bold',
+  },
+  info: {
+    color: '#CCCCDD',
+    fontSize: 20,
+    marginVertical: 7,
+  },
+  overlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: '#000000DD',
+    padding: 25,
+  },
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  button: {
+    paddingVertical: 13,
+    paddingHorizontal: 19,
+    backgroundColor: '#242424',
+    borderWidth: 3,
+    borderColor: 'transparent',
+    borderRadius: 8,
+    margin: 5,
+  },
+  focused: {
+    backgroundColor: '#FFD400',
+    borderColor: '#FFFFFF',
+  },
+  buttonText: {
+    color: '#FFFFFF',
+    fontSize: 21,
+    fontWeight: '600',
+  },
+  progress: {
+    height: 20,
+    backgroundColor: '#333333',
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  progressFocused: {
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  bufferFill: {
+    position: 'absolute',
+    height: '100%',
+    backgroundColor: '#888888',
+  },
+  fill: {
+    position: 'absolute',
+    height: '100%',
+    backgroundColor: '#168CFF',
+  },
+  timestamps: {
+    color: '#FFFFFF',
+    fontSize: 28,
+    fontWeight: '600',
+    marginVertical: 9,
+  },
+  error: {
+    color: '#FF7777',
+    fontSize: 25,
+    marginVertical: 10,
+  },
+  restore: {
+    position: 'absolute',
+    right: 20,
+    bottom: 20,
+  },
+  diagnostics: {
+    position: 'absolute',
+    top: 20,
+    right: 20,
+    width: 900,
+    height: 850,
+    padding: 25,
+    backgroundColor: '#111111F5',
+    borderWidth: 2,
+    borderColor: '#FFD400',
+    borderRadius: 12,
+  },
+  log: {
+    color: '#AADDFF',
+    fontSize: 17,
+    marginBottom: 10,
+  },
+});
