@@ -1,0 +1,76 @@
+[
+  {
+    "region": "US",
+    "catalogueItems": 6413,
+    "spiderFound": [],
+    "southParkFound": []
+  },
+  {
+    "title": "Sample movie: Tyler Perry's Madea's Big Happy Family",
+    "episodeId": "5f9c9ce17ecf48001a35c8e0",
+    "expectedSeconds": 8100,
+    "outcome": "ok",
+    "film": {
+      "seconds": 6375.367,
+      "adSeconds": 0,
+      "parts": [
+        {
+          "start": 0,
+          "streamStart": 0,
+          "seconds": 1107.933
+        },
+        {
+          "start": 1107.933,
+          "streamStart": 1107.933,
+          "seconds": 711.467
+        },
+        {
+          "start": 1819.4,
+          "streamStart": 1819.4,
+          "seconds": 572.367
+        },
+        {
+          "start": 2391.767,
+          "streamStart": 2391.767,
+          "seconds": 544.7
+        },
+        {
+          "start": 2936.467,
+          "streamStart": 2936.467,
+          "seconds": 378.733
+        },
+        {
+          "start": 3315.2,
+          "streamStart": 3315.2,
+          "seconds": 580.433
+        },
+        {
+          "start": 3895.633,
+          "streamStart": 3895.633,
+          "seconds": 587.3
+        },
+        {
+          "start": 4482.933,
+          "streamStart": 4482.933,
+          "seconds": 456.567
+        },
+        {
+          "start": 4939.5,
+          "streamStart": 4939.5,
+          "seconds": 449.433
+        },
+        {
+          "start": 5388.933,
+          "streamStart": 5388.933,
+          "seconds": 482.767
+        },
+        {
+          "start": 5871.7,
+          "streamStart": 5871.7,
+          "seconds": 503.667
+        }
+      ],
+      "removed": {}
+    }
+  }
+]
