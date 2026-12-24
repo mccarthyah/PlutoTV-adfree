@@ -13,8 +13,9 @@ import {
 } from 'react-native-safe-area-context';
 
 import Video from 'react-native-video';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import buildInfo from './buildInfo.json';
+import {createPlaybackMetrics} from '../../packages/core/services/playbackMetrics';
+import {saveReport, readReports} from './reportHistory';
 
 import {
   getCatalogue, flattenCatalogue
@@ -70,7 +71,9 @@ function Player({item, resume, save, close, retry}) {
   const loaded = useRef(false);
   const ended = useRef(false);
   const started = useRef(Date.now());
-  const bufferStarted = useRef(0);
+  const metrics = useRef(createPlaybackMetrics());
+  const [history, setHistory] = useState([]);
+  const [showHistory, setShowHistory] = useState(false);
   const events = useRef([]);
   const [bitrate, setBitrate] = useState(null);
   const [quality, setQuality] = useState(0);
@@ -127,8 +130,7 @@ function Player({item, resume, save, close, retry}) {
               'Buffered endpoint: ' + stats.buffered.toFixed(1) + ' s',
               'Seekable: ' + stats.seekable.toFixed(1) + ' s',
               'Initial resolution: ' + stats.width + ' x ' + stats.height,
-              'Buffer events: ' + stats.buffers,
-              'Buffer time: ' + stats.bufferMs + ' ms',
+              ...metrics.current.summary(),
               'Audio tracks: ' + stats.audio,
               'Subtitle tracks: ' + stats.subtitles,
               'Reported bandwidth: ' + (bitrate === null ? 'Unavailable' : Math.round(bitrate / 1000) + ' kbps'),
@@ -139,7 +141,7 @@ function Player({item, resume, save, close, retry}) {
   async function exportReport() {
     try {
       const message = report();
-      await AsyncStorage.setItem('@dwarfbox/last-playback-report', message);
+      await saveReport(message);
       await Share.share({message});
     } catch (_) { setDiagnostics('Unable to export report'); }
   }
@@ -160,7 +162,7 @@ function Player({item, resume, save, close, retry}) {
       <View style={{flexDirection:'row', alignItems:'center', gap:8}}>
         <Button title="Back" onPress={() => {
           persist();
-          AsyncStorage.setItem('@dwarfbox/last-playback-report', report()).catch(() => {});
+          saveReport(report()).catch(() => {});
           close();
         }}/>
         <Text style={[s.heading,{flex:1}]} numberOfLines={2}>{item.title}</Text>
@@ -189,7 +191,7 @@ function Player({item, resume, save, close, retry}) {
           setAudioTracks(e.audioTracks || []);
           setTextTracks(e.textTracks || []);
           setBuffering(false);
-          bufferStarted.current = 0;
+          metrics.current.resetBuffer();
 
           setStats(v => ({
             ...v,
@@ -215,6 +217,8 @@ function Player({item, resume, save, close, retry}) {
           }
         }}
         onProgress={e => {
+          if (!Number.isFinite(e.currentTime)) return;
+          if (metrics.current.progress(e.currentTime, Date.now())) record('Timeline jump');
           position.current = e.currentTime;
           setStats(v => ({
             ...v,
@@ -236,24 +240,15 @@ function Player({item, resume, save, close, retry}) {
           if (item.type !== 'live') save(item.id, 0);
         }}
         onLoadStart={() => { record('Load started'); setBuffering(true); }}
+        onSeek={e => {
+          metrics.current.seek(Date.now());
+          record('Seek completed: ' + Math.round(e.currentTime || 0) + 's');
+        }}
         onBuffer={e => {
           setBuffering(e.isBuffering);
-
           if (!loaded.current) return;
-          if (e.isBuffering && !bufferStarted.current) {
-            record('Buffer started');
-            bufferStarted.current = Date.now();
-            setStats(v => ({
-              ...v, buffers: v.buffers + 1
-            }));
-          } else if (!e.isBuffering && bufferStarted.current) {
-            const elapsed = Date.now() - bufferStarted.current;
-            record('Buffer ended: ' + elapsed + ' ms');
-            bufferStarted.current = 0;
-            setStats(v => ({
-              ...v, bufferMs: v.bufferMs + elapsed
-            }));
-          }
+          const event = metrics.current.buffer(e.isBuffering, Date.now());
+          if (event) record(event);
         }}
         onError={e => {
           setBuffering(false);
@@ -305,6 +300,14 @@ function Player({item, resume, save, close, retry}) {
       {showReport && (
         <ScrollView style={{maxHeight: 220}}>
           <Button title="Share / Save report" onPress={exportReport}/>
+          <Button title="Saved reports" onPress={async () => {
+            try { setHistory(await readReports()); setShowHistory(v => !v); }
+            catch (_) { setDiagnostics('Unable to read reports'); }
+          }}/>
+          {showHistory && history.map((entry, i) => (
+            <Button key={i} title={entry.time + ' · Share'}
+              onPress={() => Share.share({message: entry.message}).catch(() => {})}/>
+          ))}
           <Text selectable style={s.muted}>
             {report()}
           </Text>
