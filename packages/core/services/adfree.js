@@ -91,7 +91,9 @@ export function parseMedia(text, base) {
 
 // Which programme or advert a segment belongs to, from its address. Pluto's film segments are under
 // <n>_pluto/clip/<id>_<title>/; adverts under <n>_ad/creative/<id>_ad/ or <n>/<id>/. Audio is packaged
-// on demand and carries the same path, encoded, inside p(...).
+// on demand and carries the same path, encoded, inside p(...). Supplier libraries (Paramount, Warner
+// and the like) use the same <n>_<supplier>/clip/<id>/ shape, so an advert served from the film's own
+// library is told apart by its clip id, not by the family alone.
 export function assetOf(uri) {
   const packaged = /\/p\(([^)]*)/.exec(uri);
   let path = packaged ? packaged[1] : uri.replace(/^[a-z]+:\/\/[^/]*/i, '').replace(/[?#].*$/, '');
@@ -104,7 +106,7 @@ export function assetOf(uri) {
   return {
     programme,
     family: kind + '/' + second,
-    id: programme || kind === 'ad' ? third : second,
+    id: programme || kind === 'ad' || second === 'clip' ? third : second,
     advert: /dai\.google\.com/i.test(uri) || /filler/i.test(path) || (!programme && /_ad(\/|_bumper|$)/i.test(path)),
   };
 }
@@ -174,14 +176,22 @@ export async function loadFilm(uri, {get, expectedSeconds = 0}) {
   const master = parseMaster(top.text, top.url || uri);
   if (!master.variants.length) throw new Error('No video in the playlist');
   const load = async item => {
-    try {
-      const r = await get(item.uri);
-      const media = parseMedia(r.text, r.url || item.uri);
-      if (!media.ended || !media.segments.length) throw new Error('Playlist is not a complete film');
-      return {...item, media};
-    } catch (error) {
-      return {...item, error};
+    let lastError;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const r = await get(item.uri);
+        const media = parseMedia(r.text, r.url || item.uri);
+        if (!media.ended || !media.segments.length) throw new Error('Playlist is not a complete film');
+        return {...item, media};
+      } catch (error) {
+        lastError = error;
+        if (!attempt) { // the stitcher can answer an empty playlist until its master is asked for again
+          try { await get(uri); } catch (_) {}
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+      }
     }
+    return {...item, error: lastError};
   };
 
   const videos = (await inBatches(master.variants, 3, load));

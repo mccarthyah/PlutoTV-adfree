@@ -124,6 +124,31 @@ test('a short film is measured against its own runtime, not its broadcast slot',
   near(f.seconds, 528.267, 0.01);
 });
 
+test('ads packaged as clips from the film supplier library are still ads', async () => {
+  const supplier = id => `891_paramount_network/clip/${id}/1080pDRM/20261204_x/hls`;
+  const sFilm = (part, count, last) => encrypted(`${supplier('6090d69f0a2f8d00131704a9_int')}/${part}`, n => `seg_${n}.ts`, count, last);
+  const sAd = encrypted(supplier('6aeb31839d3acb8ab6afcdf1_ad_int'), n => `seg_${n}.ts`, 6, 5.133);
+  const {film: f} = await open(playlist(
+    sFilm('0-314763', 63, 4.763),
+    sFilm('314763-833362', 104, 3.362),
+    sAd,
+    sFilm('833362-1318143', 97, 4.781)));
+  near(f.seconds, 314.763 + 518.362 + 484.781);
+  near(f.adSeconds, 30.133);
+});
+
+test('a playlist that comes back empty first is asked for again', async () => {
+  const video = playlist(ONE, BREAK, TWO);
+  const seen = new Set();
+  const get = async url => {
+    if (url.includes('master')) return {url, text: MASTER};
+    if (!seen.has(url)) { seen.add(url); return {url, text: '#EXTM3U\n#EXT-X-ENDLIST\n'}; }
+    return {url, text: video};
+  };
+  const loaded = await loadFilm(AT, {get});
+  near(loaded.seconds, 528.267 + 568.7);
+});
+
 test('subtitles after a break move to film time', async () => {
   const vtt = part => run(part === '0-528279' ? 106 : 114, part === '0-528279' ? 3.267 : 3.7, i =>
     [`${HOST}/${CLIP}/${part}/en-cc/${String(i).padStart(5, '0')}.vtt`]);
