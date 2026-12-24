@@ -61,12 +61,28 @@ function Button({title, onPress, active}) {
   );
 }
 
-function Player({item, resume, save, close}) {
+function Player({item, resume, save, close, retry}) {
   const video = useRef(null);
   const position = useRef(resume);
   const last = useRef(resume);
   const loaded = useRef(false);
   const ended = useRef(false);
+  const started = useRef(Date.now());
+  const bufferStarted = useRef(Date.now());
+  const [showReport, setShowReport] = useState(false);
+  const [stats, setStats] = useState({
+    startup: 0,
+    duration: 0,
+    position: 0,
+    buffered: 0,
+    seekable: 0,
+    buffers: 0,
+    bufferMs: 0,
+    width: 0,
+    height: 0,
+    audio: 0,
+    subtitles: 0
+  });
   const [error, setError] = useState('');
   const [buffering, setBuffering] = useState(true);
   const [diagnostics, setDiagnostics] = useState(
@@ -113,6 +129,17 @@ function Player({item, resume, save, close}) {
         onLoad={e => {
           loaded.current = true;
           setBuffering(false);
+          bufferStarted.current = 0;
+
+          setStats(v => ({
+            ...v,
+            startup: Date.now() - started.current,
+            duration: e.duration || 0,
+            width: e.naturalSize?.width || 0,
+            height: e.naturalSize?.height || 0,
+            audio: e.audioTracks?.length || 0,
+            subtitles: e.textTracks?.length || 0
+          }));
           setDiagnostics(
             'Loaded · ' +
             Math.round(e.duration || 0) +
@@ -129,6 +156,12 @@ function Player({item, resume, save, close}) {
         }}
         onProgress={e => {
           position.current = e.currentTime;
+          setStats(v => ({
+            ...v,
+            position: e.currentTime || 0,
+            buffered: e.playableDuration || 0,
+            seekable: e.seekableDuration || 0
+          }));
 
           if (
             Math.abs(position.current - last.current) >= 10
@@ -142,7 +175,22 @@ function Player({item, resume, save, close}) {
           if (item.type !== 'live') save(item.id, 0);
         }}
         onLoadStart={() => setBuffering(true)}
-        onBuffer={e => setBuffering(e.isBuffering)}
+        onBuffer={e => {
+          setBuffering(e.isBuffering);
+
+          if (e.isBuffering && !bufferStarted.current) {
+            bufferStarted.current = Date.now();
+            setStats(v => ({
+              ...v, buffers: v.buffers + 1
+            }));
+          } else if (!e.isBuffering && bufferStarted.current) {
+            const elapsed = Date.now() - bufferStarted.current;
+            bufferStarted.current = 0;
+            setStats(v => ({
+              ...v, bufferMs: v.bufferMs + elapsed
+            }));
+          }
+        }}
         onError={e => {
           setBuffering(false);
           const err = e?.error || {};
@@ -168,7 +216,50 @@ function Player({item, resume, save, close}) {
       <Text style={s.muted}>{diagnostics}</Text>
 
       {!!error && (
-        <Text selectable style={s.error}>{error}</Text>
+        <>
+          <Text selectable style={s.error}>{error}</Text>
+          <Button title="Retry playback" onPress={() => {
+            persist();
+            retry(position.current);
+          }}/>
+          <Button title="Restart playback" onPress={() => {
+            retry(0);
+          }}/>
+        </>
+      )}
+
+      <Button
+        title={showReport ? "Hide diagnostics" : "Playback diagnostics"}
+        onPress={() => setShowReport(v => !v)}
+      />
+
+      {showReport && (
+        <ScrollView style={{maxHeight: 220}}>
+          <Text selectable style={s.muted}>
+            {[
+              'DwarfBox iOS v0.1.2',
+              'Engine: AVPlayer',
+              'Format: ' + item.streamFormat,
+              'Manifest: ' + item.manifestStatus,
+              'State: ' + (error ? 'Error' :
+                buffering ? 'Buffering' :
+                loaded.current ? 'Loaded' : 'Opening'),
+              'Load time: ' + stats.startup + ' ms',
+              'Catalogue duration: ' +
+                (item.expectedSeconds || 0) + ' s',
+              'Player duration: ' + stats.duration.toFixed(1) + ' s',
+              'Position: ' + stats.position.toFixed(1) + ' s',
+              'Buffered: ' + stats.buffered.toFixed(1) + ' s',
+              'Seekable: ' + stats.seekable.toFixed(1) + ' s',
+              'Resolution: ' + stats.width + ' x ' + stats.height,
+              'Buffer events: ' + stats.buffers,
+              'Buffer time: ' + stats.bufferMs + ' ms',
+              'Audio tracks: ' + stats.audio,
+              'Subtitle tracks: ' + stats.subtitles,
+              'Error: ' + (error || 'None')
+            ].join('\\n')}
+          </Text>
+        </ScrollView>
       )}
     </SafeAreaView>
   );
@@ -242,6 +333,7 @@ function Mobile() {
 
     return () => {
       active = false;
+      playRequest.current++;
       request.current++;
       detail.current++;
     };
@@ -315,7 +407,7 @@ function Mobile() {
     }
   }
 
-  async function play(item, pos = 0) {
+  async function play(item, pos = 0, force = false) {
     const id = ++playRequest.current;
     setOpening(true);
     setMessage('Preparing playback...');
@@ -333,7 +425,7 @@ function Mobile() {
 
       if (item.type === 'live') {
         setMessage('Initializing live session...');
-        uri = await liveSource(item.id);
+        uri = await liveSource(item.id, force);
         streamFormat = 'hls';
 
       } else if (
@@ -343,7 +435,7 @@ function Mobile() {
         )
       ) {
         setMessage('Initializing on-demand session...');
-        uri = await vodSource(item);
+        uri = await vodSource(item, force);
         streamFormat = 'hls';
 
       } else {
@@ -409,7 +501,16 @@ function Mobile() {
         item={playing}
         resume={resume}
         save={save}
-        close={() => setPlaying(null)}
+        close={() => {
+          playRequest.current++;
+          setOpening(false);
+          setPlaying(null);
+        }}
+        retry={pos => {
+          const original = playing;
+          setPlaying(null);
+          play(original, pos, true);
+        }}
       />
     );
   }
