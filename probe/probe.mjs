@@ -256,31 +256,45 @@ async function main() {
   results.push({label: 'catalogue', items: items.length, region: session.region, countryCode: session.countryCode});
 
   const directMovies = items.filter(x => stitchedId(x) && x.type === 'movie');
-  const directEps = items.filter(x => stitchedId(x) && x.type !== 'movie' && x.type !== 'series');
-  const seriesItems = items.filter(x => !stitchedId(x) && x.seriesID);
-  note(`Catalogue: ${items.length} items, movies ${directMovies.length}, direct episodes ${directEps.length}, series ${seriesItems.length}`);
+  // Same series test as packages/core/services/vod.js; a series is identified by its own _id.
+  const seriesItems = items.filter(x => !stitchedId(x) && (x.type === 'series' || x.type === 'tv' || (x.seasonsNumbers || []).length));
+  note(`Catalogue: ${items.length} items, movies ${directMovies.length}, series ${seriesItems.length}`);
 
   const candidates = [];
   const seen = new Set();
-  const add = c => { if (c.episodeId && !seen.has(c.episodeId)) { seen.add(c.episodeId); candidates.push(c); } };
-  for (const x of sample(directMovies, 250))
+  const add = c => { if (c.episodeId && !seen.has(c.episodeId)) { seen.add(c.episodeId); candidates.push(c); return true; } return false; };
+  for (const x of sample(directMovies, 60))
     add({kind: 'movie', title: x.name, cat: x._cat, episodeId: stitchedId(x), expectedSeconds: Number(x.duration || 0) / 1000});
-  for (const x of sample(directEps, 150))
-    add({kind: x.type || 'episode', title: x.name, cat: x._cat, episodeId: stitchedId(x), expectedSeconds: Number(x.duration || 0) / 1000});
-  let seriesResolved = 0;
-  for (const x of sample(seriesItems, 200)) {
+  let seriesResolved = 0, lateAdded = 0;
+  const seriesPicks = sample(seriesItems, 200);
+  for (let idx = 0; idx < seriesPicks.length; idx++) {
+    const x = seriesPicks[idx];
     try {
-      const ep = await seriesEpisode(session, x.seriesID, 1, 1);
-      if (ep?.e && stitchedId(ep.e)) {
-        add({kind: 'episode', title: (x.name || 'series') + ' S1E1 ' + (ep.e.name || ''), cat: x._cat,
-          episodeId: stitchedId(ep.e), expectedSeconds: Number(ep.e.duration || 0) / 1000});
-        seriesResolved++;
+      const s = await getJSON('https://api.pluto.tv/v3/vod/series/' + encodeURIComponent(x._id || x.id) + '/seasons?includeItems=true&deviceType=web', session.token);
+      const allEps = (Array.isArray(s) ? s : (s.seasons || [])).flatMap(se =>
+        (se.episodes || se.items || []).map(e => ({e, season: se.number ?? se.seasonNumber, num: e.number ?? e.episodeNumber})));
+      const first = allEps.find(p => Number(p.season) === 1 && Number(p.num) === 1) || allEps[0];
+      if (first?.e && stitchedId(first.e)) {
+        if (add({kind: 'episode', title: (x.name || 'series') + ' S' + (first.season ?? 1) + 'E' + (first.num ?? 1) + ' ' + (first.e.name || ''),
+          cat: x._cat, episodeId: stitchedId(first.e), expectedSeconds: Number(first.e.duration || 0) / 1000})) seriesResolved++;
+        if (idx % 3 === 0 && allEps.length > 2) {
+          const late = allEps[allEps.length - 1];
+          if (late?.e && stitchedId(late.e) &&
+            add({kind: 'episode', title: (x.name || 'series') + ' SxEx ' + (late.e.name || ''), cat: x._cat,
+              episodeId: stitchedId(late.e), expectedSeconds: Number(late.e.duration || 0) / 1000})) lateAdded++;
+        }
       }
     } catch (e) { note(`series lookup failed ${x.name}: ${e.message}`); }
   }
-  note(`Candidates: ${candidates.length} (series S1E1 resolved ${seriesResolved})`);
+  note(`Candidates: ${candidates.length} (series first episodes ${seriesResolved}, late episodes ${lateAdded})`);
 
-  const screens = await pool(candidates, 8, c => screenTitle(session, c));
+  // Sequential: concurrent master→media sequences on one session come back empty from the stitcher.
+  const screens = [];
+  for (const c of candidates) {
+    try { screens.push(await screenTitle(session, c)); }
+    catch (e) { screens.push({error: String(e.message || e), title: c.title, kind: c.kind}); }
+    if (screens.length % 50 === 0) note(`Screened ${screens.length}/${candidates.length}`);
+  }
   results.push(...screens);
   const flagged = screens.filter(s2 => s2.flags && s2.flags.length);
   note(`Screened ${screens.length}, flagged ${flagged.length}: ${flagged.map(f => f.title.slice(0, 30)).join(' | ')}`);
