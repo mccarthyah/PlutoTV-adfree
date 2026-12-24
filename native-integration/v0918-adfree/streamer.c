@@ -9,6 +9,8 @@
 #include <fcntl.h>
 #include <dirent.h>
 #include <limits.h>
+#include <ctype.h>
+#include <poll.h>
 #include <time.h>
 #include <sys/types.h>
 #include <sys/socket.h>
@@ -16,10 +18,12 @@
 #include <sys/statvfs.h>
 #include <sys/resource.h>
 #include <sys/wait.h>
+#include <sys/mman.h>
+#include <sys/prctl.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 
-#define VERSION "0.9.15-exp3"
+#define VERSION "0.9.18"
 #define MAX_CACHE (250ULL * 1024 * 1024)
 #define MIN_FREE (250ULL * 1024 * 1024)
 #define MAX_LOG (2ULL * 1024 * 1024)
@@ -547,6 +551,337 @@ static void qualities(int fd, const char *url) {
     response(fd,200,"application/json",out); free(out);
 }
 
+/* ---- Ad-free (patched): film segments on one continuous clock --------------------------------
+ *
+ * The app sends a table of the film's segments (POST /segments, written by patchTable() in
+ * src/services/adfree.js). GET /seg/<session>/<n>.ts fetches segment n, decrypts it, moves its
+ * time codes to film time and sends it. The audio and video data is not touched, and nothing is
+ * written to storage. ffmpeg does the HTTPS and AES, with its "data" format: bytes in, bytes out.
+ */
+#define MAX_TABLE (24L * 1024 * 1024)
+#define MAX_SEGMENT (32UL * 1024 * 1024)
+#define SECOND 90000LL
+#define WRAP (1LL << 33)
+#define UNSET INT64_MIN
+
+struct segment { char *url; const char *iv; int64_t start, offset; int part, key, first; };
+
+/* What the delivery processes find out, for each other. */
+struct shared { int64_t reference; int64_t base[]; };  /* base: a part's own clock at its start */
+struct key { int ready; unsigned char data[16]; };
+
+static char *table;
+static struct segment *film;
+static char **key_urls;
+static int film_count, key_count, part_count;
+static unsigned session;
+static struct shared *shared;
+static struct key *keys;
+static size_t shared_size, keys_size;
+
+static void clear_film(void) {
+    if (shared) munmap(shared, shared_size);
+    if (keys) munmap(keys, keys_size);
+    free(film); free(key_urls); free(table);
+    film = NULL; key_urls = NULL; table = NULL; shared = NULL; keys = NULL;
+    film_count = key_count = part_count = 0;
+}
+
+static void *share(size_t size) {
+    void *p = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+    return p == MAP_FAILED ? NULL : p;
+}
+
+static int is_hex(const char *s, int length) {
+    for (int i = 0; i < length; i++) if (!isxdigit((unsigned char)s[i])) return 0;
+    return s[length] == 0;
+}
+
+/* Reads " 123" at *p and moves past it; clears *ok if there is no such thing. */
+static int64_t number(char **p, int *ok) {
+    char *end = *p;
+    long long n = 0;
+    if (*ok && **p == ' ' && isdigit((unsigned char)(*p)[1])) n = strtoll(*p, &end, 10);
+    if (end == *p || (*end && *end != ' ') || n > 1LL << 50) *ok = 0;
+    *p = end;
+    return n;
+}
+
+/* Takes ownership of text. */
+static int load_film(char *text) {
+    clear_film();
+    table = text;
+    int s = 0, k = 0;
+    for (const char *p = text; *p; p++)
+        if (p == text || p[-1] == '\n') { s += *p == 'S'; k += *p == 'K'; }
+    film = calloc(s + 1, sizeof(*film));
+    key_urls = calloc(k + 1, sizeof(*key_urls));
+    if (!film || !key_urls || !s) return -1;
+
+    char *next;
+    for (char *line = text; *line; line = next) {
+        for (next = line; *next && *next != '\n'; next++) {}
+        if (*next) *next++ = 0;
+        if (line[0] == 'K' && line[1] == ' ') {
+            if (!valid_source(line + 2)) return -1;
+            key_urls[key_count++] = line + 2;
+            continue;
+        }
+        /* Not sscanf: it can measure the whole rest of the table each time. */
+        struct segment *g = &film[film_count];
+        char *p = line + 1;
+        int ok = line[0] == 'S';
+        g->part = number(&p, &ok);
+        g->start = number(&p, &ok);
+        g->offset = number(&p, &ok);
+        g->first = number(&p, &ok);
+        g->key = -1;
+        if (ok && !strncmp(p, " - - ", 5)) p += 5;
+        else {
+            g->key = number(&p, &ok);
+            if (!ok || g->key >= key_count || strlen(p) < 34 || p[0] != ' ' || p[33] != ' ') return -1;
+            p[33] = 0;
+            g->iv = p + 1;
+            if (!is_hex(g->iv, 32)) return -1;
+            p += 34;
+        }
+        g->url = p;
+        if (!valid_source(g->url) || g->part > film_count) return -1;
+        if (g->part >= part_count) part_count = g->part + 1;
+        film_count++;
+    }
+
+    shared_size = sizeof(*shared) + part_count * sizeof(int64_t);
+    keys_size = (key_count + 1) * sizeof(*keys);
+    shared = share(shared_size);
+    keys = share(keys_size);
+    if (!film_count || !shared || !keys) return -1;
+    shared->reference = UNSET;
+    for (int i = 0; i < part_count; i++) shared->base[i] = UNSET;
+    return 0;
+}
+
+/* The bytes at url, decrypted if key is given; NULL if they can't be had. Stops when the player
+ * closes the connection (client >= 0), as it does to seek. */
+static unsigned char *fetch(const char *url, const char *key, const char *iv,
+                            size_t limit, int client, size_t *length) {
+    int p[2];
+    if (pipe(p)) return NULL;
+    pid_t child = fork();
+    if (child == 0) {
+        prctl(PR_SET_PDEATHSIG, SIGKILL);
+        dup2(p[1], STDOUT_FILENO);
+        int null = open("/dev/null", O_WRONLY);
+        if (null >= 0) dup2(null, STDERR_FILENO);
+        close(p[0]); close(p[1]);
+        if (client >= 0) close(client);
+        char *input = NULL;
+        if (key && asprintf(&input, "crypto+%s", url) < 0) _exit(127);
+        char *args[32]; int n = 0;
+#define A(x) args[n++] = (char *)(x)
+        /* -xerror: a download cut short is a failure, not a short segment */
+        A(ffmpeg); A("-nostdin"); A("-xerror"); A("-loglevel"); A("error"); A("-rw_timeout"); A("15000000");
+        if (key) { A("-key"); A(key); A("-iv"); A(iv); }
+        A("-f"); A("data"); A("-i"); A(input ? input : url);
+        A("-map"); A("0"); A("-c"); A("copy"); A("-f"); A("data"); A("pipe:1"); args[n] = NULL;
+#undef A
+        execv(ffmpeg, args);
+        _exit(127);
+    }
+    close(p[1]);
+
+    size_t used = 0, size = 0;
+    unsigned char *data = NULL;
+    int ok = child > 0;
+    while (ok) {
+        struct pollfd wait[2] = {{p[0], POLLIN, 0}, {client, POLLRDHUP, 0}};
+        int r = poll(wait, client >= 0 ? 2 : 1, 60000);
+        if (r < 0 && errno == EINTR) continue;
+        if (r <= 0 || (client >= 0 && wait[1].revents)) { ok = 0; break; }
+        if (used == size) {
+            size_t more = size ? size * 2 : 1 << 18;
+            unsigned char *bigger = used <= limit ? realloc(data, more) : NULL;
+            if (!bigger) { ok = 0; break; }
+            data = bigger; size = more;
+        }
+        ssize_t got = read(p[0], data + used, size - used);
+        if (got < 0 && errno == EINTR) continue;
+        if (got < 0) ok = 0;
+        if (got <= 0) break;
+        used += got;
+    }
+    close(p[0]);
+    if (child > 0) {
+        int status = 0;
+        if (!ok) kill(child, SIGKILL);
+        waitpid(child, &status, 0);
+        ok = ok && WIFEXITED(status) && WEXITSTATUS(status) == 0 && used > 0;
+    }
+    if (!ok) { free(data); return NULL; }
+    *length = used;
+    return data;
+}
+
+static const char *film_key(int i, int client) {
+    static char hex[33];
+    struct key *k = &keys[i];
+    if (!__atomic_load_n(&k->ready, __ATOMIC_ACQUIRE)) {
+        size_t n = 0;
+        unsigned char *data = fetch(key_urls[i], NULL, NULL, 4096, client, &n);
+        if (!data) return NULL;
+        if (n == 16) { memcpy(k->data, data, 16); __atomic_store_n(&k->ready, 1, __ATOMIC_RELEASE); }
+        free(data);
+        if (n != 16) return NULL;
+    }
+    for (int j = 0; j < 16; j++) sprintf(hex + 2*j, "%02x", k->data[j]);
+    return hex;
+}
+
+/* A PTS or DTS: 33 bits, spread over 5 bytes between marker bits. */
+static int64_t get_stamp(const unsigned char *b) {
+    return (int64_t)(b[0] >> 1 & 7) << 30 | b[1] << 22 | (b[2] >> 1) << 15 | b[3] << 7 | b[4] >> 1;
+}
+
+static void put_stamp(unsigned char *b, int64_t t) {
+    b[0] = (b[0] & 0xf1) | (t >> 30 & 7) << 1;
+    b[1] = t >> 22; b[2] = (t >> 15 & 127) << 1 | 1;
+    b[3] = t >> 7;  b[4] = (t & 127) << 1 | 1;
+}
+
+static int64_t moved(int64_t t, int64_t by) { return (t + by) & (WRAP - 1); }
+
+/* The PES header of a packet that starts one with a PTS, or NULL. */
+static unsigned char *pes_start(unsigned char *packet) {
+    int control = packet[3] >> 4 & 3, at = control & 2 ? 5 + packet[4] : 4;
+    unsigned char *h = packet + at;
+    if (!(packet[1] & 0x40) || !(control & 1) || at > 188 - 19 || h[0] || h[1] || h[2] != 1) return NULL;
+    int id = h[3], timed = (id & 0xe0) == 0xc0 || (id & 0xf0) == 0xe0 || id == 0xbd;
+    return timed && h[7] & 0x80 ? h : NULL;
+}
+
+/* Where the clock of this part starts. Pluto restarts it at one second in every part, but this
+ * is measured and not assumed: estimate is a segment's first time code less its offset, which is
+ * a few frames out. All streams of a part must use the same answer, or lips and sound would part. */
+static int64_t part_base(int part, int64_t estimate) {
+#define NEAR(a, b) (llabs(((a) - (b) + WRAP * 3 / 2) % WRAP - WRAP / 2) < SECOND / 4)
+    int64_t unset = UNSET;
+    if (NEAR(estimate, SECOND)) estimate = SECOND;
+    __atomic_compare_exchange_n(&shared->reference, &unset, estimate, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE);
+    int64_t reference = __atomic_load_n(&shared->reference, __ATOMIC_ACQUIRE);
+    if (NEAR(estimate, reference)) estimate = reference;
+    unset = UNSET;
+    __atomic_compare_exchange_n(&shared->base[part], &unset, estimate, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE);
+    return __atomic_load_n(&shared->base[part], __ATOMIC_ACQUIRE);
+#undef NEAR
+}
+
+/* Moves every time code of an MPEG-TS segment to film time (+ 1 s). 0 if it isn't one. */
+static int retime(unsigned char *b, size_t n, const struct segment *g) {
+    if (!n || n % 188) return 0;
+    int64_t first = UNSET;
+    for (size_t i = 0; i < n; i += 188) {
+        if (b[i] != 0x47) return 0;
+        unsigned char *h = first == UNSET ? pes_start(b + i) : NULL;
+        if (h) first = get_stamp(h + 9);
+    }
+    if (first == UNSET) return 0;
+    int64_t by = g->start + SECOND - part_base(g->part, first - g->offset);
+
+    unsigned char seen[8192] = {0};
+    for (unsigned char *p = b; p < b + n; p += 188) {
+        int pid = (p[1] & 31) << 8 | p[2];
+        if (p[3] & 0x20 && p[4]) {
+            if (g->first && !seen[pid]) { p[5] |= 0x80; seen[pid] = 1; }  /* the packet count jumps here */
+            if (p[5] & 0x10 && p[4] >= 7) {                              /* PCR */
+                int64_t t = moved((int64_t)p[6] << 25 | p[7] << 17 | p[8] << 9 | p[9] << 1 | p[10] >> 7, by);
+                p[6] = t >> 25; p[7] = t >> 17; p[8] = t >> 9; p[9] = t >> 1;
+                p[10] = (p[10] & 0x7f) | (t & 1) << 7;
+            }
+        }
+        unsigned char *h = pes_start(p);
+        if (h) {
+            put_stamp(h + 9, moved(get_stamp(h + 9), by));
+            if (h[7] & 0x40) put_stamp(h + 14, moved(get_stamp(h + 14), by));
+        }
+    }
+    return 1;
+}
+
+static void serve_segment(int fd, const char *path, int head_only, const char *req) {
+    unsigned wanted; int i, end = 0;
+    if (sscanf(path, "/seg/%u/%d.ts%n", &wanted, &i, &end) != 2 || !end || path[end] ||
+        wanted != session || i < 0 || i >= film_count) {
+        response(fd, 404, "text/plain", "Not found");
+        return;
+    }
+    struct segment *g = &film[i];
+    unsigned char *data = NULL;
+    size_t n = 0;
+    for (int attempt = 0; attempt < 3 && !data; attempt++) {
+        char closed;
+        if (attempt && recv(fd, &closed, 1, MSG_PEEK | MSG_DONTWAIT) == 0) return;
+        const char *key = g->key < 0 ? NULL : film_key(g->key, fd);
+        if (g->key >= 0 && !key) continue;
+        data = fetch(g->url, key, g->iv, MAX_SEGMENT, fd, &n);
+        if (data && !retime(data, n, g)) { free(data); data = NULL; }
+    }
+    if (!data) { response(fd, 502, "text/plain", "Segment unavailable"); return; }
+
+    /* A paused player stops reading and may stay so for hours. A closed one still ends this. */
+    struct timeval forever = {0, 0};
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &forever, sizeof(forever));
+
+    /* "bytes=N-" resumes a broken download; other ranges get the whole segment, as HTTP allows. */
+    size_t from = 0; int range_end = 0;
+    const char *range = strcasestr(req, "\r\nRange:");
+    if (range && (sscanf(range + 8, " bytes=%zu-%n", &from, &range_end) != 1 || !range_end ||
+                  (range[8 + range_end] && range[8 + range_end] != '\r') || from >= n)) from = 0;
+    char header[320], part[96] = "";
+    if (from) snprintf(part, sizeof(part), "Content-Range: bytes %zu-%zu/%zu\r\n", from, n - 1, n);
+    int h = snprintf(header, sizeof(header),
+        "HTTP/1.1 %s\r\nContent-Type: video/mp2t\r\nContent-Length: %zu\r\n%s"
+        "Accept-Ranges: bytes\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n",
+        from ? "206 Partial Content" : "200 OK", n - from, part);
+    if (send_all(fd, header, h) == 0 && !head_only) send_all(fd, data + from, n - from);
+    free(data);
+}
+
+/* The rest of a request's body, of which have bytes are at body. */
+static char *read_body(int fd, const char *body, size_t have, long length) {
+    char *text = malloc(length + 1);
+    if (!text) return NULL;
+    if (have > (size_t)length) have = length;
+    memcpy(text, body, have);
+    while (have < (size_t)length) {
+        ssize_t n = recv(fd, text + have, length - have, 0);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) { free(text); return NULL; }
+        have += n;
+    }
+    text[length] = 0;
+    return text;
+}
+
+static void receive_film(int fd, const char *req, const char *body, size_t have) {
+    const char *header = strcasestr(req, "\r\nContent-Length:");
+    long length = header ? strtol(header + 17, NULL, 10) : 0;
+    char *text = length > 0 && length <= MAX_TABLE ? read_body(fd, body, have, length) : NULL;
+    if (!text) { response(fd, 400, "text/plain", "Invalid film length"); return; }
+    stop_worker();
+    clean_cache();
+    strcpy(state, "idle");
+    session = (unsigned)time(NULL) ^ (session * 2654435761u + 1);
+    if (strlen(text) != (size_t)length) text[0] = 0;
+    if (load_film(text) != 0) {
+        clear_film();
+        response(fd, 400, "text/plain", "Invalid film");
+        return;
+    }
+    char answer[64];
+    snprintf(answer, sizeof(answer), "{\"session\":%u,\"segments\":%d}\n", session, film_count);
+    response(fd, 200, "application/json", answer);
+}
+
 static void handle(int fd) {
     char req[16384];
     size_t used = 0;
@@ -597,6 +932,7 @@ static void handle(int fd) {
         !strcmp(path, "/stop")) {
         stop_worker();
         clean_cache();
+        clear_film();
         strcpy(state, "idle");
         started = 0; rolling=0; origin=window_start=window_end=0;
         status_response(fd);
@@ -609,6 +945,10 @@ static void handle(int fd) {
             response(fd,400,"text/plain","Invalid position"); return;
         }
         viewer=pos; status_response(fd); return;
+    }
+    if (!strcmp(method, "POST") && !strcmp(path, "/segments")) {
+        receive_film(fd, req, body, used - (body-req));
+        return;
     }
     if (!strcmp(method, "POST") &&
         (!strcmp(path, "/start") || !strcmp(path,"/qualities") || !strncmp(path,"/experimental/",14))) {
@@ -664,7 +1004,7 @@ static void handle(int fd) {
 
     if ((!strcmp(method, "GET") ||
          !strcmp(method, "HEAD")) &&
-        !strncmp(path, "/hls/", 5)) {
+        (!strncmp(path, "/hls/", 5) || !strncmp(path, "/seg/", 5))) {
         reap_deliveries();
 
         int slot = -1;
@@ -685,8 +1025,11 @@ static void handle(int fd) {
 
         if (delivery == 0) {
             if (listener_fd >= 0) close(listener_fd);
-            serve_file(fd, path+5,
-                       !strcmp(method, "HEAD"), req);
+            if (path[1] == 's')
+                serve_segment(fd, path, !strcmp(method, "HEAD"), req);
+            else
+                serve_file(fd, path+5,
+                           !strcmp(method, "HEAD"), req);
             close(fd);
             _exit(0);
         }

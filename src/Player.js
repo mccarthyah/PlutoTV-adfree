@@ -7,6 +7,8 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {inspectVod} from './services/vodProbe';
 import {adSignal} from './services/adEvents';
+import {toFilmTime, toStreamTime} from './services/adfree';
+import {openFilm, playFilm} from './services/film';
 import {liveSource, vodSource, probeManifest} from './services/session';
 import React, {
   useState,
@@ -50,6 +52,14 @@ function Button({title, onPress, preferred = false}) {
   );
 }
 
+// Ways to play a Pluto film, best first. If one fails, the next one takes over.
+const WAYS = ['adfree', 'adfreeDirect', 'withAds'];
+const WAY_NAMES = {
+  adfree: 'Ad-free',
+  adfreeDirect: 'Ad-free Direct',
+  withAds: 'Direct (with ads)',
+};
+
 function clock(seconds) {
   const value = Number.isFinite(seconds)
     ? Math.max(0, Math.floor(seconds))
@@ -62,6 +72,13 @@ function clock(seconds) {
   return (hours ? hours + ':' : '') +
     String(minutes).padStart(2, '0') + ':' +
     String(secs).padStart(2, '0');
+}
+
+function filmSummary(film) {
+  const removed = Object.entries(film.removed)
+    .map(([name, seconds]) => `${name} ${Math.round(seconds)}s`);
+  return `Film ${clock(film.seconds)} in ${film.parts.length} parts, ` +
+    `${clock(film.adSeconds)} of ads removed: ${removed.slice(0, 12).join(', ') || 'none found'}`;
 }
 
 function formatOf(uri) {
@@ -119,21 +136,18 @@ export default function Player({
   const [uri, setUri] = useState(movie.uri);
 
   const [nativeMode, setNativeMode] = useState(false);
-  const [nativeBusy, setNativeBusy] = useState(false);
+  const [nativeBusy, setNativeBusy] = useState(!!movie.plutoVod);
   const [buffered, setBuffered] = useState(0);
   const [nativeComplete, setNativeComplete] = useState(false);
   const [barFocused, setBarFocused] = useState(false);
   const [barWidth, setBarWidth] = useState(0);
-  const progressRef = useRef(null);
-  const progressBounds = useRef(null);
-  const pointerDown = useRef(null);
   const lastAdvance = useRef(Date.now());
   const recoveryCount = useRef(0);
   const autoStarted = useRef(false);
   const [nativeInfo, setNativeInfo] = useState('');
 
   const [quality, setQuality] = useState('Auto');
-  const [playbackMode, setPlaybackMode] = useState('Direct Adaptive');
+  const [playbackMode, setPlaybackMode] = useState(movie.plutoVod ? WAY_NAMES.adfree : 'Direct');
   const [choices, setChoices] = useState([]);
   const [qualityMenu, setQualityMenu] = useState(false);
   const [experimental, setExperimental] = useState(false);
@@ -143,6 +157,20 @@ export default function Player({
   const nativeGeneration = useRef(0);
   const nativeOwned = useRef(false);
   const nativePending = useRef(null);
+
+  // The film without its ads, and which of WAYS is playing it ('' for the native modes).
+  const film = useRef(null);
+  const sourceUri = useRef(movie.uri);
+  const wayRef = useRef('');
+  const startedAt = useRef(0);
+  const [way, setWay] = useState('');
+  const [filmTracks, setFilmTracks] = useState([]);
+  const adFree = way === 'adfree' || way === 'adfreeDirect';
+
+  // Positions are saved and carried between modes in film time, which leaves the ads out.
+  const filmPosition = () => wayRef.current === 'withAds'
+    ? toFilmTime(film.current?.parts, positionRef.current)
+    : positionRef.current;
 
   useEffect(() => () => {
     nativeGeneration.current++;
@@ -198,11 +226,10 @@ export default function Player({
     setError('');
     setLoaded(false);
 
-    setStatus(nativeMode
-      ? 'Restoring direct playback'
-      : 'Preparing native stream');
+    setStatus('Preparing native stream');
 
-    const savedPosition = restart?.position ?? positionRef.current;
+    const savedPosition = restart?.position ?? filmPosition();
+    let failed = false;
     const preference = restart?.quality ?? quality;
 
     setBuffered(0);
@@ -222,81 +249,66 @@ export default function Player({
     };
 
     try {
+      if (nativeOwned.current) await stopNative();
+      if (cancelled()) return;
+      nativeOwned.current = true;
 
-      if (restart?.direct || (nativeMode && !restart)) {
-
-        if (nativeOwned.current) await stopNative();
-        nativeOwned.current = false;
-
-        if (!cancelled()) {
-          setExperimental(false);
-          setNativeMode(false);
-          reset(movie.uri);
-          setPlaybackMode('Direct Adaptive');
-          setStatus('Loading direct stream');
-        }
-
-      } else {
-
-        if (nativeOwned.current) await stopNative();
-        if (cancelled()) return;
-        nativeOwned.current = true;
-
-        const pending = prepareNative(
-          movie.uri,
-          cancelled,
-          s => {
-            if (!cancelled()) {
-              setBuffered(Number(s.buffered_seconds) || 0);
-              setNativeComplete(s.state === 'complete');
-              setNativeInfo(
-                `${s.state} · ${Math.round(s.buffered_seconds)}s · ${s.cache_mib} MiB`
-              );
-            }
-          }, {quality:preference, position:savedPosition, choices}
-        );
-
-        nativePending.current = pending;
-
-        let ready = await pending;
-        const deadline = Date.now() + 180000;
-
-        while (
-          !cancelled() && !ready.experimental &&
-          ready.state === 'processing' &&
-          ready.buffered_seconds < savedPosition + 15
-        ) {
-          if (Date.now() > deadline) {
-            throw new Error('Resume buffering timed out');
+      const pending = prepareNative(
+        sourceUri.current,
+        cancelled,
+        s => {
+          if (!cancelled()) {
+            setBuffered(Number(s.buffered_seconds) || 0);
+            setNativeComplete(s.state === 'complete');
+            setNativeInfo(
+              `${s.state} · ${Math.round(s.buffered_seconds)}s · ${s.cache_mib} MiB`
+            );
           }
+        }, {quality:preference, position:savedPosition, choices}
+      );
 
-          await new Promise(r => setTimeout(r, 1000));
+      nativePending.current = pending;
 
-          if (cancelled()) return;
+      let ready = await pending;
+      const deadline = Date.now() + 180000;
 
-          ready = await nativeStatus();
+      while (
+        !cancelled() && !ready.experimental &&
+        ready.state === 'processing' &&
+        ready.buffered_seconds < savedPosition + 15
+      ) {
+        if (Date.now() > deadline) {
+          throw new Error('Resume buffering timed out');
         }
+
+        await new Promise(r => setTimeout(r, 1000));
 
         if (cancelled()) return;
 
-        if (!['processing', 'complete'].includes(ready.state)) {
-          throw new Error('Native preparation stopped');
-        }
-
-        setChoices(ready.choices || choices);
-        setExperimental(!!ready.experimental);
-        windowRef.current = {start:ready.window_start||0,end:ready.window_end||0};
-        setBuffered(ready.experimental ? ready.window_end : Number(ready.buffered_seconds) || 0);
-        setNativeComplete(ready.state === 'complete');
-
-        if (!cancelled()) {
-          setNativeMode(true);
-          setPlaybackMode(ready.experimental ? 'Experimental Rolling' : 'Native Compatibility');
-          reset(localPlaylist, ready.experimental ? savedPosition : 0);
-          setStatus('Loading native stream');
-        }
+        ready = await nativeStatus();
       }
 
+      if (cancelled()) return;
+
+      if (!['processing', 'complete'].includes(ready.state)) {
+        throw new Error('Native preparation stopped');
+      }
+
+      setChoices(ready.choices || choices);
+      setExperimental(!!ready.experimental);
+      windowRef.current = {start:ready.window_start||0,end:ready.window_end||0};
+      setBuffered(ready.experimental ? ready.window_end : Number(ready.buffered_seconds) || 0);
+      setNativeComplete(ready.state === 'complete');
+
+      if (!cancelled()) {
+        setNativeMode(true);
+        wayRef.current = '';
+        setWay('');
+        setFilmTracks([]);
+        setPlaybackMode(ready.experimental ? 'Experimental Rolling' : 'Native Compatibility');
+        reset(localPlaylist, ready.experimental ? savedPosition : 0);
+        setStatus('Loading native stream');
+      }
     } catch (e) {
 
       if (!cancelled()) {
@@ -306,29 +318,121 @@ export default function Player({
         }
 
         nativeOwned.current = false;
-
-        if (!cancelled()) {
-          setExperimental(false);
-          setNativeMode(false);
-          reset(movie.uri);
-          setNativeInfo(String(e));
-          setPlaybackMode('Direct Adaptive');
-          setStatus('Native test failed; direct playback');
-        }
+        failed = String(e);
       }
 
     } finally {
 
       busyRef.current = false;
-      if (!cancelled()) setNativeBusy(false);
+      if (!cancelled() && !failed) setNativeBusy(false);
 
+    }
+
+    if (failed && !cancelled()) {
+      await playWay('adfree', {position: savedPosition, notice: failed});
+    }
+  }
+
+  // After it has played for a while, a failure may just mean stale addresses: get fresh ones.
+  // A failure before that means this way does not work here: take the next.
+  function recover(notice) {
+    const played = positionRef.current > startedAt.current + 5;
+    return playWay(played ? way : WAYS[WAYS.indexOf(way) + 1], {renew: played, notice});
+  }
+
+  // Plays the film one of WAYS. position is in film time; renew asks Pluto for fresh addresses.
+  async function playWay(wanted, {position: at = filmPosition(), quality: wish = quality, renew = false, notice = ''} = {}) {
+    if (busyRef.current) return;
+    busyRef.current = true;
+
+    const generation = ++nativeGeneration.current;
+    const cancelled = () => generation !== nativeGeneration.current;
+    const preference = wish === 'Compatibility' ? 'Auto' : wish;
+    let next = wanted;
+    let playable = null;
+
+    setNativeBusy(true);
+    setError('');
+    setLoaded(false);
+    setQuality(preference);
+    setStatus(wanted === 'withAds' ? 'Loading direct stream' : 'Removing ads');
+
+    const problem = e => {
+      notice = String(e?.message || e);
+      logEvent('AD REMOVAL', {way: next, message: notice});
+    };
+
+    try {
+      if (renew) sourceUri.current = await vodSource(movie, true);
+
+      if (renew || !film.current) {
+        try {
+          film.current = await openFilm(sourceUri.current, movie.expectedSeconds);
+        } catch (e) {
+          if (next !== 'withAds') problem(e);
+          next = 'withAds';
+        }
+      }
+
+      while (!cancelled() && !playable) {
+        if (next !== 'adfree' && nativeOwned.current) {
+          await stopNative().catch(() => {});
+          nativeOwned.current = false;
+        }
+        if (next === 'withAds') {
+          playable = {uri: sourceUri.current, textTracks: []};
+          break;
+        }
+        try {
+          if (next === 'adfree') nativeOwned.current = true;
+          const pending = playFilm(film.current, {patched: next === 'adfree', quality: preference, cancelled});
+          nativePending.current = pending;
+          playable = await pending;
+        } catch (e) {
+          problem(e);
+          next = WAYS[WAYS.indexOf(next) + 1];
+        }
+      }
+      if (cancelled()) return;
+
+      const from = next === 'withAds' ? toStreamTime(film.current?.parts, at) : at;
+      wayRef.current = next;
+      startedAt.current = from;
+      originRef.current = 0;
+      positionRef.current = from;
+      recoveryCount.current = 0;
+      lastAdvance.current = Date.now();
+      setWay(next);
+      setPlaybackMode(WAY_NAMES[next]);
+      setNativeInfo(notice && `${next === 'withAds' ? 'Ads not removed' : 'Restarted'}: ${notice}`);
+      setNativeMode(false);
+      setExperimental(false);
+      setBuffered(0);
+      setFilmTracks(playable.textTracks);
+      setUri(playable.uri);
+      setStart(from);
+      setPosition(from);
+      setDuration(0);
+      setPaused(false);
+      setAttempt(n => n + 1);
+      setStatus('Loading');
+    } catch (e) {
+      if (!cancelled()) {
+        setUri('');
+        setError('Session renewal failed: ' + String(e));
+        setStatus('Playback failed');
+        setControls(true);
+      }
+    } finally {
+      busyRef.current = false;
+      if (!cancelled()) setNativeBusy(false);
     }
   }
 
   const [probe, setProbe] = useState('');
   const recovering = useRef(false);
   const autoRetried = useRef(false);
-  useEffect(() => {let active=true; setProbe('Checking manifest…'); if(movie.plutoLive) probeManifest(uri).then(v=>{if(active)setProbe(v);}); else if(movie.plutoVod && uri === localPlaylist) setProbe('Native normalized HLS'); else if(movie.plutoVod) inspectVod(uri).then(v=>{if(active)setProbe(v);}); else setProbe(''); return ()=>{active=false;};}, [uri, attempt]);
+  useEffect(() => {let active=true; setProbe('Checking manifest…'); if(movie.plutoLive) probeManifest(uri).then(v=>{if(active)setProbe(v);}); else if(nativeBusy) setProbe(''); else if(adFree) setProbe(filmSummary(film.current)); else if(movie.plutoVod && uri === localPlaylist) setProbe('Native normalized HLS'); else if(movie.plutoVod) inspectVod(uri).then(v=>{if(active)setProbe(v);}); else setProbe(''); return ()=>{active=false;};}, [uri, attempt, nativeBusy]);
   const [start, setStart] = useState(resume || 0);
   const [controls, setControls] = useState(true);
   const [diagnostics, setDiagnostics] = useState(false);
@@ -362,6 +466,7 @@ export default function Player({
           buffered,
           position
         )
+    : adFree ? film.current?.seconds || 0
     : duration > 0 ? duration : 0;
 
   const seekLimit = nativeMode && !experimental
@@ -373,13 +478,13 @@ export default function Player({
       autoStarted.current = true;
       AsyncStorage.getItem("@dwarfbox/quality").catch(()=>null).then(q=>{
         if(nativeGeneration.current) return;
-        const pref=q||"Auto"; setQuality(pref);
+        return playWay('adfree', {position: resume || 0, quality: q || 'Auto'});
       });
     }
   }, []);
 
   useEffect(() => {
-    if (!nativeMode || nativeBusy || paused || !loaded || error) {
+    if (!(nativeMode || adFree) || nativeBusy || paused || !loaded || error) {
       return;
     }
 
@@ -388,20 +493,21 @@ export default function Player({
     const timer = setInterval(() => {
       if (recoveryCount.current >= 1) return;
       if (Date.now() - lastAdvance.current < 25000) return;
-      if (buffered < positionRef.current + 15) return;
+      if (nativeMode && buffered < positionRef.current + 15) return;
 
       recoveryCount.current++;
       lastAdvance.current = Date.now();
 
-      logEvent('NATIVE WATCHDOG', {
+      logEvent('WATCHDOG', {
         position: positionRef.current
       });
 
-      retry(false);
+      if (nativeMode) retry(false);
+      else recover('Playback stopped moving');
     }, 3000);
 
     return () => clearInterval(timer);
-  }, [nativeMode, nativeBusy, paused, loaded, error, buffered]);
+  }, [nativeMode, way, nativeBusy, paused, loaded, error, buffered]);
 
   const [audioTracks, setAudioTracks] = useState([]);
   const [textTracks, setTextTracks] = useState([]);
@@ -470,7 +576,7 @@ export default function Player({
   }
 
   function leave() {
-    save(movie.id, positionRef.current);
+    save(movie.id, filmPosition());
     exit();
   }
 
@@ -515,11 +621,7 @@ export default function Player({
       try {setUri(await liveSource(movie.id,true));} catch(e) {setError('Session renewal failed: '+String(e));setStatus('Playback failed');return;} finally {recovering.current=false;}
     }
     if(movie.plutoVod && !nativeMode) {
-      recovering.current=true;
-      setStatus('Renewing streaming session');
-      try {setUri(await vodSource(movie,true));}
-      catch(e) {setError('Session renewal failed: '+String(e));setStatus('Playback failed');return;}
-      finally {recovering.current=false;}
+      return playWay('adfree', {position: fromBeginning ? 0 : filmPosition(), renew: true});
     }
     const next = fromBeginning
       ? 0
@@ -594,7 +696,11 @@ export default function Player({
   }, []);
 
   useTVEventHandler(event => {
-    if (!event || event.eventKeyAction !== 0) return;
+    if (!event) return;
+    if (event.eventType === 'left' || event.eventType === 'right') {
+      logEvent('REMOTE ARROW', {type: event.eventType, action: event.eventKeyAction, barFocused, controls});
+    }
+    if (event.eventKeyAction != null && event.eventKeyAction !== 0) return;
 
     if (event.eventType === 'playPause') toggle();
 
@@ -622,7 +728,7 @@ export default function Player({
 
   return (
     <View style={S.root}>
-      {!nativeBusy && <Video
+      {!nativeBusy && !!uri && <Video
         key={attempt}
         ref={video}
         source={source}
@@ -631,6 +737,7 @@ export default function Player({
         volume={masked ? 0 : volume}
         resizeMode="contain"
         loadTimeout={30000}
+        textTracks={filmTracks}
         selectedAudioTrack={selectedAudio}
         selectedTextTrack={selectedText}
         style={StyleSheet.absoluteFill}
@@ -662,7 +769,7 @@ export default function Player({
 
           if (Date.now() - lastSave.current >= 10000) {
             lastSave.current = Date.now();
-            save(movie.id, time);
+            save(movie.id, filmPosition());
           }
         }}
 
@@ -726,9 +833,11 @@ export default function Player({
           logEvent('ERROR', data);
           if (nativeMode && !nativeBusy) {
             if (experimental) switchNative(true,{position:positionRef.current,quality:"Compatibility"});
-            else switchNative(false);
+            else playWay('adfree', {notice: describeError(data)});
             return;
           }
+
+          if (adFree) return recover(describeError(data));
 
           if(movie.plutoLive && !autoRetried.current) {autoRetried.current=true; retry(true);}
         }}
@@ -756,39 +865,9 @@ export default function Player({
           </View>
 
           <View style={S.overlay}>
-            <Pressable
-              focusable={movie.type !== 'live'}
-              onFocus={() => setBarFocused(true)}
-              onBlur={() => setBarFocused(false)}
-              ref={progressRef}
-              onLayout={e => {
-                setBarWidth(e.nativeEvent.layout.width);
-                progressRef.current?.measureInWindow?.((x, y, width, height) => {
-                  progressBounds.current = {x, y, width, height};
-                });
-              }}
-              onPressIn={e => {
-                const {pageX, pageY, locationX} = e.nativeEvent;
-                pointerDown.current = {pageX, pageY, locationX, time: Date.now()};
-              }}
-              onPress={e => {
-                const down = pointerDown.current;
-                pointerDown.current = null;
-                const event = down && Date.now()-down.time < 1500 ? down : e.nativeEvent;
-                const bounds = progressBounds.current;
-                const x = bounds && Number.isFinite(event.pageX) && Number.isFinite(event.pageY) &&
-                  event.pageY >= bounds.y && event.pageY <= bounds.y+bounds.height
-                  ? event.pageX-bounds.x : event.locationX;
-                logEvent('PROGRESS PRESS', {x, width: barWidth, pageX: event.pageX});
-                if (movie.type !== 'live' && barWidth > 0 && displayDuration > 0 &&
-                    Number.isFinite(x) && x >= 0 && x <= barWidth) {
-                  seek(x/barWidth*displayDuration-positionRef.current);
-                }
-              }}
-              style={[
-                S.progress,
-                barFocused && S.progressFocused,
-              ]}>
+            <View
+              onLayout={e => setBarWidth(e.nativeEvent.layout.width)}
+              style={[S.progress, {height: 40}, barFocused && S.progressFocused]}>
               <View pointerEvents="none" style={StyleSheet.absoluteFill}>
                 <View style={[
                   S.bufferFill,
@@ -812,7 +891,29 @@ export default function Player({
                   },
                 ]} />
               </View>
-            </Pressable>
+              {movie.type !== 'live' && (
+                <View style={[StyleSheet.absoluteFill, {flexDirection: 'row'}]}>
+                  {Array.from({length: 100}, (_, index) => (
+                    <Pressable
+                      key={index}
+                      accessibilityLabel={`Seek to ${Math.round(index + 0.5)} percent`}
+                      onFocus={() => setBarFocused(true)}
+                      onBlur={() => setBarFocused(false)}
+                      onPress={e => {
+                        const local = e.nativeEvent?.locationX;
+                        const width = barWidth / 100;
+                        const fraction = width > 0 && Number.isFinite(local) && local > 0 && local <= width
+                          ? local / width : 0.5;
+                        const target = (index + fraction) / 100 * displayDuration;
+                        logEvent('PROGRESS ZONE', {index, local, width, target});
+                        if (displayDuration > 0) seek(target - positionRef.current);
+                      }}
+                      style={({focused}) => ({flex: 1, backgroundColor: focused ? '#ffffff33' : 'transparent'})}
+                    />
+                  ))}
+                </View>
+              )}
+            </View>
 
             <Text style={S.timestamps}>
               {clock(position)} / {
@@ -875,18 +976,19 @@ export default function Player({
 
             {movie.plutoVod && <View style={S.row}>
               <Text style={S.info}>{playbackMode}</Text>
-              <Button title="Direct Adaptive" onPress={() => switchNative(true,{direct:true})} />
+              {WAYS.map(w => <Button key={w} title={WAY_NAMES[w]} onPress={() => playWay(w)} />)}
               <Button title="Native Compatibility" onPress={() => {setQuality('Compatibility'); switchNative(true,{quality:'Compatibility'});}} />
               <Button title="Experimental Rolling" onPress={() => {setQuality('Auto'); switchNative(true,{quality:'Auto'});}} />
-              {nativeMode && <Button title={'Quality: '+quality} onPress={()=>setQualityMenu(v=>!v)} />}
-              <Text style={S.info}>{nativeInfo}</Text>
+              {(nativeMode || adFree) && <Button title={'Quality: '+quality} onPress={()=>setQualityMenu(v=>!v)} />}
+              {diagnostics && !!nativeInfo && <Text style={S.info}>{nativeInfo}</Text>}
             </View>}
 
-            {qualityMenu && nativeMode && <View style={S.row}>
-              {['Auto','Maximum',...choices.map(v=>String(v.height)),'Compatibility'].map(q=><Button key={q} title={/^\d+$/.test(q)?q+'p':q} onPress={()=>{
+            {qualityMenu && (nativeMode || adFree) && <View style={S.row}>
+              {['Auto','Maximum',...(adFree ? (film.current?.heights || []).map(String) : [...choices.map(v=>String(v.height)),'Compatibility'])].map(q=><Button key={q} title={/^\d+$/.test(q)?q+'p':q} onPress={()=>{
                 if(busyRef.current) return;
                 setQuality(q); setQualityMenu(false); AsyncStorage.setItem('@dwarfbox/quality',q).catch(()=>{});
-                switchNative(true,{position:positionRef.current,quality:q});
+                if (adFree) playWay(way,{quality:q});
+                else switchNative(true,{position:positionRef.current,quality:q});
               }} />)}
             </View>}
             <Text style={S.info}>
