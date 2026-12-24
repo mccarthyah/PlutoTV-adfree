@@ -200,41 +200,55 @@ async function searchAndProbe(label, session, results, {limitSpider = 2} = {}) {
   return {items, probes};
 }
 
+async function surveyTitle(session, x) {
+  const uri = stitchUri(session, stitchedId(x));
+  const rec = {title: x.name, expectedSeconds: Number(x.duration || 0) / 1000};
+  try {
+    const top = await get(uri);
+    const master = parseMaster(top.text, top.url || uri);
+    if (!master.variants.length) { rec.error = 'no variants'; return rec; }
+    const r = await get(master.variants[0].uri);
+    const media = parseMedia(r.text, r.url || master.variants[0].uri);
+    rec.total = round(media.seconds);
+    rec.segments = media.segments.length;
+    rec.firstPattern = media.segments[0] ? (/dai\.google\.com/i.test(media.segments[0].uri) ? 'dai'
+      : /\/p\(/.test(media.segments[0].uri) ? 'jit' : assetOf(media.segments[0].uri).programme ? 'clip' : 'other') : 'none';
+    const totals = {}, advertTotals = {};
+    media.segments.forEach(s2 => {
+      const a = assetOf(s2.uri);
+      if (a.advert) advertTotals[a.family] = (advertTotals[a.family] || 0) + s2.duration;
+      else totals[a.family] = (totals[a.family] || 0) + s2.duration;
+    });
+    rec.familyCount = Object.keys(totals).length;
+    rec.topFamilies = Object.entries(totals).sort((a2, b2) => b2[1] - a2[1]).slice(0, 4).map(([f, v]) => ({f: f.slice(0, 40), s: round(v)}));
+    rec.advertSeconds = round(Object.values(advertTotals).reduce((a2, b2) => a2 + b2, 0));
+    const keep = filmSegments(media.segments);
+    rec.keptSeconds = round(keep.reduce((sum, k, idx) => sum + (k ? media.segments[idx].duration : 0), 0));
+    // Asset runs: consecutive segments with the same family+id.
+    rec.runs = [];
+    let run = null;
+    media.segments.forEach(s2 => {
+      const a = assetOf(s2.uri);
+      const key = a.family + '/' + a.id;
+      if (run && run.key === key) { run.seconds += s2.duration; }
+      else { run = {key: key.slice(0, 50), seconds: s2.duration, programme: a.programme, advert: a.advert}; rec.runs.push(run); }
+    });
+    rec.runs = rec.runs.slice(0, 14).map(r2 => ({...r2, seconds: round(r2.seconds)}));
+    rec.runCount = rec.runs.length;
+  } catch (e) { rec.error = String(e.message || e); }
+  note(`Survey ${rec.title.slice(0, 40)}: pattern=${rec.firstPattern} families=${rec.familyCount} kept=${rec.keptSeconds}/${rec.total} expected=${rec.expectedSeconds}`);
+  return rec;
+}
+
 async function main() {
   const results = [];
   const appUS = await bootSession({serverSideAds: true});
-  const house = await bootSession({serverSideAds: false});
-  results.push({label: 'sessions', usTrueRegion: appUS.region, usFalseRegion: house.region});
   const items = await catalogueItems(appUS);
-  note('Catalogue items ' + items.length);
-  results.push({label: 'catalogue', spiderFound: items.filter(x => /spider-man/i.test(x.name || '')).map(x => x.name),
-    southParkFound: items.filter(x => /south park/i.test(x.name || '')).map(x => x.name)});
-
-  // The episode whose playlist had a real 135s break when recorded earlier.
-  results.push(await probeTitle('ep60d9ed29 ssaFalse', house, 'Episode 60d9ed29e474d5001abd5b44', '60d9ed29e474d5001abd5b44', 0));
-  results.push(await probeTitle('ep60d9ed29 ssaTrue', appUS, 'Episode 60d9ed29e474d5001abd5b44', '60d9ed29e474d5001abd5b44', 0));
-
-  // A spread of catalogue movies in both modes.
+  results.push({label: 'catalogue', items: items.length, region: appUS.region});
   const movies = items.filter(x => stitchedId(x) && x.type === 'movie');
-  const picks = [0, 137, 401, 900, 1500, 2300, 3200, 4300].map(i => movies[i]).filter(Boolean);
-  for (const x of picks) {
-    results.push(await probeTitle('movie ssaFalse', house, x.name, stitchedId(x), Number(x.duration || 0) / 1000));
-  }
-  for (const x of picks.slice(0, 4)) {
-    results.push(await probeTitle('movie ssaTrue', appUS, x.name, stitchedId(x), Number(x.duration || 0) / 1000));
-  }
-  // A few series episodes in both modes.
-  const seriesIds = [...new Set(items.filter(x => x.seriesID && (x.type === 'series' || (x.seasonsNumbers || []).length)).map(x => x.seriesID))].slice(0, 3);
-  for (const sid of seriesIds) {
-    try {
-      const ep = await seriesEpisode(house, sid, 1, 1);
-      if (ep?.e && stitchedId(ep.e)) {
-        results.push(await probeTitle('series ssaFalse', house, 'Series ' + sid.slice(0, 8) + ' ' + (ep.e.name || ''), stitchedId(ep.e), Number(ep.e.duration || 0) / 1000));
-        results.push(await probeTitle('series ssaTrue', appUS, 'Series ' + sid.slice(0, 8) + ' ' + (ep.e.name || ''), stitchedId(ep.e), Number(ep.e.duration || 0) / 1000));
-      }
-    } catch (e) { note('series probe failed: ' + e.message); }
-  }
-
+  const picks = [];
+  for (let i = 0; i < movies.length && picks.length < 36; i += Math.max(1, Math.floor(movies.length / 36))) picks.push(movies[i]);
+  for (const x of picks) results.push(await surveyTitle(appUS, x));
   const {writeFileSync} = await import('node:fs');
   writeFileSync('probe-results.json', JSON.stringify(results, null, 2) + '\n');
   note('Wrote probe-results.json with ' + results.length + ' records');
