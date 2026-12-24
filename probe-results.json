@@ -1,12 +1,16 @@
 [
   {
+    "label": "US-ssaTrue",
     "region": "US",
+    "countryCode": "US",
+    "serverSideAds": true,
     "catalogueItems": 6413,
     "spiderFound": [],
     "southParkFound": []
   },
   {
-    "title": "Sample movie: Tyler Perry's Madea's Big Happy Family",
+    "label": "US-ssaTrue",
+    "title": "Sample: Tyler Perry's Madea's Big Happy Family",
     "episodeId": "5f9c9ce17ecf48001a35c8e0",
     "expectedSeconds": 8100,
     "outcome": "ok",
@@ -71,6 +75,933 @@
         }
       ],
       "removed": {}
+    },
+    "diag": {
+      "master": {
+        "variants": 5,
+        "audio": 1,
+        "subtitles": 1
+      },
+      "variants": [
+        {
+          "bandwidth": 3321280,
+          "height": 720,
+          "segments": 1280,
+          "seconds": 6375.367,
+          "ended": true,
+          "error": null
+        },
+        {
+          "bandwidth": 2294080,
+          "height": 576,
+          "segments": 1280,
+          "seconds": 6375.367,
+          "ended": true,
+          "error": null
+        },
+        {
+          "bandwidth": 1577180,
+          "height": 576,
+          "segments": 1280,
+          "seconds": 6375.367,
+          "ended": true,
+          "error": null
+        },
+        {
+          "bandwidth": 1042180,
+          "height": 576,
+          "segments": 1280,
+          "seconds": 6375.367,
+          "ended": true,
+          "error": null
+        },
+        {
+          "bandwidth": 640930,
+          "height": 576,
+          "segments": 1280,
+          "seconds": 6375.367,
+          "ended": true,
+          "error": null
+        }
+      ],
+      "families": [
+        {
+          "family": "pluto/clip",
+          "seconds": 6375.367
+        }
+      ],
+      "advertFamilies": [],
+      "videoFilm": {
+        "seconds": 6375.367,
+        "total": 6375.367,
+        "parts": [
+          {
+            "start": 0,
+            "streamStart": 0,
+            "seconds": 1107.933
+          },
+          {
+            "start": 1107.933,
+            "streamStart": 1107.933,
+            "seconds": 711.467
+          },
+          {
+            "start": 1819.4,
+            "streamStart": 1819.4,
+            "seconds": 572.367
+          },
+          {
+            "start": 2391.767,
+            "streamStart": 2391.767,
+            "seconds": 544.7
+          },
+          {
+            "start": 2936.467,
+            "streamStart": 2936.467,
+            "seconds": 378.733
+          },
+          {
+            "start": 3315.2,
+            "streamStart": 3315.2,
+            "seconds": 580.433
+          },
+          {
+            "start": 3895.633,
+            "streamStart": 3895.633,
+            "seconds": 587.3
+          },
+          {
+            "start": 4482.933,
+            "streamStart": 4482.933,
+            "seconds": 456.567
+          },
+          {
+            "start": 4939.5,
+            "streamStart": 4939.5,
+            "seconds": 449.433
+          },
+          {
+            "start": 5388.933,
+            "streamStart": 5388.933,
+            "seconds": 482.767
+          },
+          {
+            "start": 5871.7,
+            "streamStart": 5871.7,
+            "seconds": 503.667
+          }
+        ]
+      },
+      "clipIds": [
+        {
+          "id": "pluto/clip/5f9c9cde7ecf48001a35c8db_lg_tylerperrysmadeasbighappyfamily_feature_hd_8ch_en_1",
+          "seconds": 6375.367,
+          "first": 0,
+          "last": 1279,
+          "advert": false
+        }
+      ],
+      "audio": {
+        "unanimous": true,
+        "seconds": 6375.367,
+        "byFamilyParts": [
+          1107.933,
+          711.467,
+          572.367,
+          544.7,
+          378.733,
+          580.433,
+          587.3,
+          456.567,
+          449.433,
+          482.767,
+          503.667
+        ],
+        "byTimeParts": [
+          1107.933,
+          711.467,
+          572.367,
+          544.7,
+          378.733,
+          580.433,
+          587.3,
+          456.567,
+          449.433,
+          482.767,
+          503.667
+        ],
+        "videoParts": [
+          1107.933,
+          711.467,
+          572.367,
+          544.7,
+          378.733,
+          580.433,
+          587.3,
+          456.567,
+          449.433,
+          482.767,
+          503.667
+        ],
+        "familyMatches": true,
+        "timeMatches": true,
+        "accepted": true
+      }
     }
+  },
+  {
+    "label": "US-ssaTrue",
+    "title": "Sample: No Man's Land",
+    "episodeId": "5d9e55121727763a8d6f61b1",
+    "expectedSeconds": 8100,
+    "outcome": "ok",
+    "film": {
+      "seconds": 6399.8,
+      "adSeconds": 5,
+      "parts": [
+        {
+          "start": 0,
+          "streamStart": 0,
+          "seconds": 566.5
+        },
+        {
+          "start": 566.5,
+          "streamStart": 566.5,
+          "seconds": 640.733
+        },
+        {
+          "start": 1207.233,
+          "streamStart": 1207.233,
+          "seconds": 494.233
+        },
+        {
+          "start": 1701.466,
+          "streamStart": 1701.466,
+          "seconds": 509.267
+        },
+        {
+          "start": 2210.733,
+          "streamStart": 2210.733,
+          "seconds": 663.867
+        },
+        {
+          "start": 2874.6,
+          "streamStart": 2874.6,
+          "seconds": 598.267
+        },
+        {
+          "start": 3472.867,
+          "streamStart": 3472.867,
+          "seconds": 445.867
+        },
+        {
+          "start": 3918.734,
+          "streamStart": 3918.734,
+          "seconds": 641.133
+        },
+        {
+          "start": 4559.867,
+          "streamStart": 4559.867,
+          "seconds": 536.133
+        },
+        {
+          "start": 5096,
+          "streamStart": 5096,
+          "seconds": 534.867
+        },
+        {
+          "start": 5630.867,
+          "streamStart": 5630.867,
+          "seconds": 768.933
+        }
+      ],
+      "removed": {
+        "pluto_tv_o_o/clip": 5
+      }
+    }
+  },
+  {
+    "label": "US-ssaTrue",
+    "title": "Sample: Mystic Pizza",
+    "episodeId": "59d66471142b60f007cb0535",
+    "expectedSeconds": 8100,
+    "outcome": "ok",
+    "film": {
+      "seconds": 6263.834,
+      "adSeconds": 5,
+      "parts": [
+        {
+          "start": 0,
+          "streamStart": 0,
+          "seconds": 830.833
+        },
+        {
+          "start": 830.833,
+          "streamStart": 830.833,
+          "seconds": 803.467
+        },
+        {
+          "start": 1634.3,
+          "streamStart": 1634.3,
+          "seconds": 702.067
+        },
+        {
+          "start": 2336.367,
+          "streamStart": 2336.367,
+          "seconds": 852.3
+        },
+        {
+          "start": 3188.667,
+          "streamStart": 3188.667,
+          "seconds": 831.867
+        },
+        {
+          "start": 4020.534,
+          "streamStart": 4020.534,
+          "seconds": 878.1
+        },
+        {
+          "start": 4898.634,
+          "streamStart": 4898.634,
+          "seconds": 841.167
+        },
+        {
+          "start": 5739.801,
+          "streamStart": 5739.801,
+          "seconds": 524.033
+        }
+      ],
+      "removed": {
+        "pluto_tv_o_o/clip": 5
+      }
+    }
+  },
+  {
+    "label": "US-ssaFalse",
+    "region": "US",
+    "countryCode": "US",
+    "serverSideAds": false
+  },
+  {
+    "label": "US-ssaFalse",
+    "title": "Tyler Perry's Madea's Big Happy Family",
+    "episodeId": "5f9c9ce17ecf48001a35c8e0",
+    "expectedSeconds": 8100,
+    "outcome": "ok",
+    "film": {
+      "seconds": 6375.367,
+      "adSeconds": 0,
+      "parts": [
+        {
+          "start": 0,
+          "streamStart": 0,
+          "seconds": 1107.933
+        },
+        {
+          "start": 1107.933,
+          "streamStart": 1107.933,
+          "seconds": 711.467
+        },
+        {
+          "start": 1819.4,
+          "streamStart": 1819.4,
+          "seconds": 572.367
+        },
+        {
+          "start": 2391.767,
+          "streamStart": 2391.767,
+          "seconds": 544.7
+        },
+        {
+          "start": 2936.467,
+          "streamStart": 2936.467,
+          "seconds": 378.733
+        },
+        {
+          "start": 3315.2,
+          "streamStart": 3315.2,
+          "seconds": 580.433
+        },
+        {
+          "start": 3895.633,
+          "streamStart": 3895.633,
+          "seconds": 587.3
+        },
+        {
+          "start": 4482.933,
+          "streamStart": 4482.933,
+          "seconds": 456.567
+        },
+        {
+          "start": 4939.5,
+          "streamStart": 4939.5,
+          "seconds": 449.433
+        },
+        {
+          "start": 5388.933,
+          "streamStart": 5388.933,
+          "seconds": 482.767
+        },
+        {
+          "start": 5871.7,
+          "streamStart": 5871.7,
+          "seconds": 503.667
+        }
+      ],
+      "removed": {}
+    },
+    "diag": {
+      "master": {
+        "variants": 5,
+        "audio": 1,
+        "subtitles": 1
+      },
+      "variants": [
+        {
+          "bandwidth": 3321280,
+          "height": 720,
+          "segments": 1280,
+          "seconds": 6375.367,
+          "ended": true,
+          "error": null
+        },
+        {
+          "bandwidth": 2294080,
+          "height": 576,
+          "segments": 1280,
+          "seconds": 6375.367,
+          "ended": true,
+          "error": null
+        },
+        {
+          "bandwidth": 1577180,
+          "height": 576,
+          "segments": 1280,
+          "seconds": 6375.367,
+          "ended": true,
+          "error": null
+        },
+        {
+          "bandwidth": 1042180,
+          "height": 576,
+          "segments": 1280,
+          "seconds": 6375.367,
+          "ended": true,
+          "error": null
+        },
+        {
+          "bandwidth": 640930,
+          "height": 576,
+          "segments": 1280,
+          "seconds": 6375.367,
+          "ended": true,
+          "error": null
+        }
+      ],
+      "families": [
+        {
+          "family": "pluto/clip",
+          "seconds": 6375.367
+        }
+      ],
+      "advertFamilies": [],
+      "videoFilm": {
+        "seconds": 6375.367,
+        "total": 6375.367,
+        "parts": [
+          {
+            "start": 0,
+            "streamStart": 0,
+            "seconds": 1107.933
+          },
+          {
+            "start": 1107.933,
+            "streamStart": 1107.933,
+            "seconds": 711.467
+          },
+          {
+            "start": 1819.4,
+            "streamStart": 1819.4,
+            "seconds": 572.367
+          },
+          {
+            "start": 2391.767,
+            "streamStart": 2391.767,
+            "seconds": 544.7
+          },
+          {
+            "start": 2936.467,
+            "streamStart": 2936.467,
+            "seconds": 378.733
+          },
+          {
+            "start": 3315.2,
+            "streamStart": 3315.2,
+            "seconds": 580.433
+          },
+          {
+            "start": 3895.633,
+            "streamStart": 3895.633,
+            "seconds": 587.3
+          },
+          {
+            "start": 4482.933,
+            "streamStart": 4482.933,
+            "seconds": 456.567
+          },
+          {
+            "start": 4939.5,
+            "streamStart": 4939.5,
+            "seconds": 449.433
+          },
+          {
+            "start": 5388.933,
+            "streamStart": 5388.933,
+            "seconds": 482.767
+          },
+          {
+            "start": 5871.7,
+            "streamStart": 5871.7,
+            "seconds": 503.667
+          }
+        ]
+      },
+      "clipIds": [
+        {
+          "id": "pluto/clip/5f9c9cde7ecf48001a35c8db_lg_tylerperrysmadeasbighappyfamily_feature_hd_8ch_en_1",
+          "seconds": 6375.367,
+          "first": 0,
+          "last": 1279,
+          "advert": false
+        }
+      ],
+      "audio": {
+        "unanimous": true,
+        "seconds": 6375.367,
+        "byFamilyParts": [
+          1107.933,
+          711.467,
+          572.367,
+          544.7,
+          378.733,
+          580.433,
+          587.3,
+          456.567,
+          449.433,
+          482.767,
+          503.667
+        ],
+        "byTimeParts": [
+          1107.933,
+          711.467,
+          572.367,
+          544.7,
+          378.733,
+          580.433,
+          587.3,
+          456.567,
+          449.433,
+          482.767,
+          503.667
+        ],
+        "videoParts": [
+          1107.933,
+          711.467,
+          572.367,
+          544.7,
+          378.733,
+          580.433,
+          587.3,
+          456.567,
+          449.433,
+          482.767,
+          503.667
+        ],
+        "familyMatches": true,
+        "timeMatches": true,
+        "accepted": true
+      }
+    }
+  },
+  {
+    "label": "US-ssaFalse",
+    "title": "Star Trek TNG The Naked Now",
+    "episodeId": "5f07a6bec631ea001a719336",
+    "expectedSeconds": 3600,
+    "outcome": "ok",
+    "film": {
+      "seconds": 2734.832,
+      "adSeconds": 10,
+      "parts": [
+        {
+          "start": 0,
+          "streamStart": 0,
+          "seconds": 352.433
+        },
+        {
+          "start": 352.433,
+          "streamStart": 352.433,
+          "seconds": 442.567
+        },
+        {
+          "start": 795,
+          "streamStart": 795,
+          "seconds": 521.033
+        },
+        {
+          "start": 1316.033,
+          "streamStart": 1316.033,
+          "seconds": 425.5
+        },
+        {
+          "start": 1741.533,
+          "streamStart": 1741.533,
+          "seconds": 489.967
+        },
+        {
+          "start": 2231.5,
+          "streamStart": 2231.5,
+          "seconds": 452.466
+        },
+        {
+          "start": 2683.966,
+          "streamStart": 2683.966,
+          "seconds": 50.866
+        }
+      ],
+      "removed": {
+        "pluto_tv_o_o/clip": 10
+      }
+    }
+  },
+  {
+    "label": "US-ssaFalse",
+    "title": "Sample: Tyler Perry's Madea's Big Happy Family",
+    "episodeId": "5f9c9ce17ecf48001a35c8e0",
+    "expectedSeconds": 8100,
+    "outcome": "ok",
+    "film": {
+      "seconds": 6375.367,
+      "adSeconds": 0,
+      "parts": [
+        {
+          "start": 0,
+          "streamStart": 0,
+          "seconds": 1107.933
+        },
+        {
+          "start": 1107.933,
+          "streamStart": 1107.933,
+          "seconds": 711.467
+        },
+        {
+          "start": 1819.4,
+          "streamStart": 1819.4,
+          "seconds": 572.367
+        },
+        {
+          "start": 2391.767,
+          "streamStart": 2391.767,
+          "seconds": 544.7
+        },
+        {
+          "start": 2936.467,
+          "streamStart": 2936.467,
+          "seconds": 378.733
+        },
+        {
+          "start": 3315.2,
+          "streamStart": 3315.2,
+          "seconds": 580.433
+        },
+        {
+          "start": 3895.633,
+          "streamStart": 3895.633,
+          "seconds": 587.3
+        },
+        {
+          "start": 4482.933,
+          "streamStart": 4482.933,
+          "seconds": 456.567
+        },
+        {
+          "start": 4939.5,
+          "streamStart": 4939.5,
+          "seconds": 449.433
+        },
+        {
+          "start": 5388.933,
+          "streamStart": 5388.933,
+          "seconds": 482.767
+        },
+        {
+          "start": 5871.7,
+          "streamStart": 5871.7,
+          "seconds": 503.667
+        }
+      ],
+      "removed": {}
+    },
+    "diag": {
+      "master": {
+        "variants": 5,
+        "audio": 1,
+        "subtitles": 1
+      },
+      "variants": [
+        {
+          "bandwidth": 3321280,
+          "height": 720,
+          "segments": 1280,
+          "seconds": 6375.367,
+          "ended": true,
+          "error": null
+        },
+        {
+          "bandwidth": 2294080,
+          "height": 576,
+          "segments": 1280,
+          "seconds": 6375.367,
+          "ended": true,
+          "error": null
+        },
+        {
+          "bandwidth": 1577180,
+          "height": 576,
+          "segments": 1280,
+          "seconds": 6375.367,
+          "ended": true,
+          "error": null
+        },
+        {
+          "bandwidth": 1042180,
+          "height": 576,
+          "segments": 1280,
+          "seconds": 6375.367,
+          "ended": true,
+          "error": null
+        },
+        {
+          "bandwidth": 640930,
+          "height": 576,
+          "segments": 1280,
+          "seconds": 6375.367,
+          "ended": true,
+          "error": null
+        }
+      ],
+      "families": [
+        {
+          "family": "pluto/clip",
+          "seconds": 6375.367
+        }
+      ],
+      "advertFamilies": [],
+      "videoFilm": {
+        "seconds": 6375.367,
+        "total": 6375.367,
+        "parts": [
+          {
+            "start": 0,
+            "streamStart": 0,
+            "seconds": 1107.933
+          },
+          {
+            "start": 1107.933,
+            "streamStart": 1107.933,
+            "seconds": 711.467
+          },
+          {
+            "start": 1819.4,
+            "streamStart": 1819.4,
+            "seconds": 572.367
+          },
+          {
+            "start": 2391.767,
+            "streamStart": 2391.767,
+            "seconds": 544.7
+          },
+          {
+            "start": 2936.467,
+            "streamStart": 2936.467,
+            "seconds": 378.733
+          },
+          {
+            "start": 3315.2,
+            "streamStart": 3315.2,
+            "seconds": 580.433
+          },
+          {
+            "start": 3895.633,
+            "streamStart": 3895.633,
+            "seconds": 587.3
+          },
+          {
+            "start": 4482.933,
+            "streamStart": 4482.933,
+            "seconds": 456.567
+          },
+          {
+            "start": 4939.5,
+            "streamStart": 4939.5,
+            "seconds": 449.433
+          },
+          {
+            "start": 5388.933,
+            "streamStart": 5388.933,
+            "seconds": 482.767
+          },
+          {
+            "start": 5871.7,
+            "streamStart": 5871.7,
+            "seconds": 503.667
+          }
+        ]
+      },
+      "clipIds": [
+        {
+          "id": "pluto/clip/5f9c9cde7ecf48001a35c8db_lg_tylerperrysmadeasbighappyfamily_feature_hd_8ch_en_1",
+          "seconds": 6375.367,
+          "first": 0,
+          "last": 1279,
+          "advert": false
+        }
+      ],
+      "audio": {
+        "unanimous": true,
+        "seconds": 6375.367,
+        "byFamilyParts": [
+          1107.933,
+          711.467,
+          572.367,
+          544.7,
+          378.733,
+          580.433,
+          587.3,
+          456.567,
+          449.433,
+          482.767,
+          503.667
+        ],
+        "byTimeParts": [
+          1107.933,
+          711.467,
+          572.367,
+          544.7,
+          378.733,
+          580.433,
+          587.3,
+          456.567,
+          449.433,
+          482.767,
+          503.667
+        ],
+        "videoParts": [
+          1107.933,
+          711.467,
+          572.367,
+          544.7,
+          378.733,
+          580.433,
+          587.3,
+          456.567,
+          449.433,
+          482.767,
+          503.667
+        ],
+        "familyMatches": true,
+        "timeMatches": true,
+        "accepted": true
+      }
+    }
+  },
+  {
+    "label": "US-ssaFalse",
+    "title": "Sample: No Man's Land",
+    "episodeId": "5d9e55121727763a8d6f61b1",
+    "expectedSeconds": 8100,
+    "outcome": "ok",
+    "film": {
+      "seconds": 6399.8,
+      "adSeconds": 5,
+      "parts": [
+        {
+          "start": 0,
+          "streamStart": 0,
+          "seconds": 566.5
+        },
+        {
+          "start": 566.5,
+          "streamStart": 566.5,
+          "seconds": 640.733
+        },
+        {
+          "start": 1207.233,
+          "streamStart": 1207.233,
+          "seconds": 494.233
+        },
+        {
+          "start": 1701.466,
+          "streamStart": 1701.466,
+          "seconds": 509.267
+        },
+        {
+          "start": 2210.733,
+          "streamStart": 2210.733,
+          "seconds": 663.867
+        },
+        {
+          "start": 2874.6,
+          "streamStart": 2874.6,
+          "seconds": 598.267
+        },
+        {
+          "start": 3472.867,
+          "streamStart": 3472.867,
+          "seconds": 445.867
+        },
+        {
+          "start": 3918.734,
+          "streamStart": 3918.734,
+          "seconds": 641.133
+        },
+        {
+          "start": 4559.867,
+          "streamStart": 4559.867,
+          "seconds": 536.133
+        },
+        {
+          "start": 5096,
+          "streamStart": 5096,
+          "seconds": 534.867
+        },
+        {
+          "start": 5630.867,
+          "streamStart": 5630.867,
+          "seconds": 768.933
+        }
+      ],
+      "removed": {
+        "pluto_tv_o_o/clip": 5
+      }
+    }
+  },
+  {
+    "label": "CA-ssaTrue",
+    "region": "US",
+    "countryCode": "US",
+    "serverSideAds": true,
+    "catalogueItems": 6413,
+    "spiderFound": [],
+    "southParkFound": []
+  },
+  {
+    "label": "CA-ssaFalse",
+    "region": "US",
+    "countryCode": "US",
+    "serverSideAds": false,
+    "catalogueItems": 6413,
+    "spiderFound": [],
+    "southParkFound": []
   }
 ]
