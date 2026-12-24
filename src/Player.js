@@ -141,9 +141,6 @@ export default function Player({
   const [nativeComplete, setNativeComplete] = useState(false);
   const [barFocused, setBarFocused] = useState(false);
   const [barWidth, setBarWidth] = useState(0);
-  const progressRef = useRef(null);
-  const progressBounds = useRef(null);
-  const pointerDown = useRef(null);
   const lastAdvance = useRef(Date.now());
   const recoveryCount = useRef(0);
   const autoStarted = useRef(false);
@@ -699,7 +696,11 @@ export default function Player({
   }, []);
 
   useTVEventHandler(event => {
-    if (!event || event.eventKeyAction !== 0) return;
+    if (!event) return;
+    if (event.eventType === 'left' || event.eventType === 'right') {
+      logEvent('REMOTE ARROW', {type: event.eventType, action: event.eventKeyAction, barFocused, controls});
+    }
+    if (event.eventKeyAction != null && event.eventKeyAction !== 0) return;
 
     if (event.eventType === 'playPause') toggle();
 
@@ -864,39 +865,9 @@ export default function Player({
           </View>
 
           <View style={S.overlay}>
-            <Pressable
-              focusable={movie.type !== 'live'}
-              onFocus={() => setBarFocused(true)}
-              onBlur={() => setBarFocused(false)}
-              ref={progressRef}
-              onLayout={e => {
-                setBarWidth(e.nativeEvent.layout.width);
-                progressRef.current?.measureInWindow?.((x, y, width, height) => {
-                  progressBounds.current = {x, y, width, height};
-                });
-              }}
-              onPressIn={e => {
-                const {pageX, pageY, locationX} = e.nativeEvent;
-                pointerDown.current = {pageX, pageY, locationX, time: Date.now()};
-              }}
-              onPress={e => {
-                const down = pointerDown.current;
-                pointerDown.current = null;
-                const event = down && Date.now()-down.time < 1500 ? down : e.nativeEvent;
-                const bounds = progressBounds.current;
-                const x = bounds && Number.isFinite(event.pageX) && Number.isFinite(event.pageY) &&
-                  event.pageY >= bounds.y && event.pageY <= bounds.y+bounds.height
-                  ? event.pageX-bounds.x : event.locationX;
-                logEvent('PROGRESS PRESS', {x, width: barWidth, pageX: event.pageX});
-                if (movie.type !== 'live' && barWidth > 0 && displayDuration > 0 &&
-                    Number.isFinite(x) && x >= 0 && x <= barWidth) {
-                  seek(x/barWidth*displayDuration-positionRef.current);
-                }
-              }}
-              style={[
-                S.progress,
-                barFocused && S.progressFocused,
-              ]}>
+            <View
+              onLayout={e => setBarWidth(e.nativeEvent.layout.width)}
+              style={[S.progress, {height: 40}, barFocused && S.progressFocused]}>
               <View pointerEvents="none" style={StyleSheet.absoluteFill}>
                 <View style={[
                   S.bufferFill,
@@ -920,7 +891,29 @@ export default function Player({
                   },
                 ]} />
               </View>
-            </Pressable>
+              {movie.type !== 'live' && (
+                <View style={[StyleSheet.absoluteFill, {flexDirection: 'row'}]}>
+                  {Array.from({length: 100}, (_, index) => (
+                    <Pressable
+                      key={index}
+                      accessibilityLabel={`Seek to ${Math.round(index + 0.5)} percent`}
+                      onFocus={() => setBarFocused(true)}
+                      onBlur={() => setBarFocused(false)}
+                      onPress={e => {
+                        const local = e.nativeEvent?.locationX;
+                        const width = barWidth / 100;
+                        const fraction = width > 0 && Number.isFinite(local) && local > 0 && local <= width
+                          ? local / width : 0.5;
+                        const target = (index + fraction) / 100 * displayDuration;
+                        logEvent('PROGRESS ZONE', {index, local, width, target});
+                        if (displayDuration > 0) seek(target - positionRef.current);
+                      }}
+                      style={({focused}) => ({flex: 1, backgroundColor: focused ? '#ffffff33' : 'transparent'})}
+                    />
+                  ))}
+                </View>
+              )}
+            </View>
 
             <Text style={S.timestamps}>
               {clock(position)} / {
@@ -987,7 +980,7 @@ export default function Player({
               <Button title="Native Compatibility" onPress={() => {setQuality('Compatibility'); switchNative(true,{quality:'Compatibility'});}} />
               <Button title="Experimental Rolling" onPress={() => {setQuality('Auto'); switchNative(true,{quality:'Auto'});}} />
               {(nativeMode || adFree) && <Button title={'Quality: '+quality} onPress={()=>setQualityMenu(v=>!v)} />}
-              <Text style={S.info}>{nativeInfo}</Text>
+              {diagnostics && !!nativeInfo && <Text style={S.info}>{nativeInfo}</Text>}
             </View>}
 
             {qualityMenu && (nativeMode || adFree) && <View style={S.row}>

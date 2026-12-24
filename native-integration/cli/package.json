@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "@webos-tools/cli": "^3.2.6"
+  }
+}
