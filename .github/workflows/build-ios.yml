@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   build-ios:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 90
 
     steps:
@@ -41,6 +41,20 @@ jobs:
             echo "available=false" >> "$GITHUB_OUTPUT"
             echo "::notice::iOS source is not present on this branch."
           fi
+
+      - name: Select Xcode 26
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          XCODE=$(python3 -c 'import glob,re; p=glob.glob("/Applications/Xcode_26*.app"); p=[x for x in p if re.fullmatch(r"Xcode_26(?:[.][0-9]+)*[.]app",x.split("/")[-1])]; print(max(p,key=lambda x:tuple(map(int,re.findall(r"[0-9]+",x.split("/")[-1])))) if p else "")')
+
+          if [ -n "$XCODE" ]; then
+            sudo xcode-select -s "$XCODE/Contents/Developer"
+          fi
+
+          xcodebuild -version
+          xcodebuild -version | grep -q '^Xcode 26'
+          xcrun --sdk iphoneos --show-sdk-version
 
       - name: Configure Node.js
         if: steps.source.outputs.available == 'true'
