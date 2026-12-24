@@ -117,6 +117,38 @@ test('refuses rather than guesses', async () => {
   await assert.rejects(open(playlist(ONE).replace('#EXT-X-ENDLIST', '')), /not a complete film/);
 });
 
+test('a short film is measured against its own runtime, not its broadcast slot', async () => {
+  // Catalogue duration is the slot (film + ads, rounded up); callers pass the film runtime as expectedSeconds.
+  await assert.rejects(open(playlist(ONE, BREAK), {expectedSeconds: 2700}), /Only 9 of 45 min/);
+  const {film: f} = await open(playlist(ONE, BREAK), {expectedSeconds: 528});
+  near(f.seconds, 528.267, 0.01);
+});
+
+test('ads packaged as clips from the film supplier library are still ads', async () => {
+  const supplier = id => `891_paramount_network/clip/${id}/1080pDRM/20261204_x/hls`;
+  const sFilm = (part, count, last) => encrypted(`${supplier('6090d69f0a2f8d00131704a9_int')}/${part}`, n => `seg_${n}.ts`, count, last);
+  const sAd = encrypted(supplier('6aeb31839d3acb8ab6afcdf1_ad_int'), n => `seg_${n}.ts`, 6, 5.133);
+  const {film: f} = await open(playlist(
+    sFilm('0-314763', 63, 4.763),
+    sFilm('314763-833362', 104, 3.362),
+    sAd,
+    sFilm('833362-1318143', 97, 4.781)));
+  near(f.seconds, 314.763 + 518.362 + 484.781);
+  near(f.adSeconds, 30.133);
+});
+
+test('a playlist that comes back empty first is asked for again', async () => {
+  const video = playlist(ONE, BREAK, TWO);
+  const seen = new Set();
+  const get = async url => {
+    if (url.includes('master')) return {url, text: MASTER};
+    if (!seen.has(url)) { seen.add(url); return {url, text: '#EXTM3U\n#EXT-X-ENDLIST\n'}; }
+    return {url, text: video};
+  };
+  const loaded = await loadFilm(AT, {get});
+  near(loaded.seconds, 528.267 + 568.7);
+});
+
 test('subtitles after a break move to film time', async () => {
   const vtt = part => run(part === '0-528279' ? 106 : 114, part === '0-528279' ? 3.267 : 3.7, i =>
     [`${HOST}/${CLIP}/${part}/en-cc/${String(i).padStart(5, '0')}.vtt`]);
@@ -135,6 +167,24 @@ test('subtitles after a break move to film time', async () => {
   const text = await (await fetch(urls[108])).text(); // 10 s into the second part
   assert.match(text, /^00:08:59\.767 --> 00:09:01\.267 line:90%\nHello$/m);
   assert.doesNotMatch(asked[0], /#/);
+});
+
+test('subtitles inside the master, for iOS', async () => {
+  const {film: f} = await open(playlist(ONE, BREAK, TWO));
+  const hosted = {};
+  const serve = text => { const uri = `asset://dwarfbox/${Object.keys(hosted).length}.m3u8`; hosted[uri] = text; return uri; };
+  const uri = publishFilm(f, {quality: 'Auto', serve, withSubtitles: true});
+  const master = parseMaster(hosted[uri], uri);
+  assert.equal(master.variants.length, 2);
+  assert.equal(master.variants[0].attrs.SUBTITLES, 'subs');
+  assert.equal(master.subtitles.length, 1);
+  for (const t of [...master.variants, ...master.audio, ...master.subtitles]) {
+    assert.equal(parseMedia(hosted[t.uri], t.uri).segments.length, 220);
+    assert.equal(hosted[t.uri].match(/#EXT-X-DISCONTINUITY/g).length, 1);
+  }
+  const plain = MASTER.replace(/#EXT-X-MEDIA:TYPE=SUBTITLES.*\n/, '');
+  const {film: silent} = await open(playlist(ONE, BREAK, TWO), {master: plain});
+  assert.doesNotMatch(hosted[publishFilm(silent, {quality: '720', serve, withSubtitles: true})], /SUBTITLES/);
 });
 
 test('addresses', () => {
