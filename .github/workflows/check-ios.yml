@@ -1,0 +1,68 @@
+# TEMPORARY: runs the app in an iPhone simulator against a made-up film with ads, then a real one.
+name: Check ad-free playback on iOS
+on:
+  push:
+    branches: [arena/da87aa82-plutotv-adfree]
+permissions:
+  contents: read
+concurrency:
+  group: check-ios
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/ios/package-lock.json
+      - run: npm ci
+      - name: Tests
+        run: npx jest
+      - name: Media tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/v"
+          "$RUNNER_TEMP/v/bin/pip" -q install imageio-ffmpeg pillow
+          echo "PYTHON=$RUNNER_TEMP/v/bin/python" >> "$GITHUB_ENV"
+          echo "FFMPEG=$("$RUNNER_TEMP/v/bin/python" -c 'import imageio_ffmpeg as i; print(i.get_ffmpeg_exe())')" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: pods-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/ios/package-lock.json', 'apps/ios/ios/Podfile', 'apps/ios/ios/Podfile.lock') }}
+      - name: Pods
+        working-directory: apps/ios/ios
+        run: pod install
+      - name: Build for the simulator
+        env:
+          ENTRY_FILE: check/entry.js
+        run: |
+          set -o pipefail
+          xcodebuild -version; xcrun simctl list devices available | grep iPhone | head
+          xcodebuild -workspace ios/DwarfBox.xcworkspace -scheme DwarfBox -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/sim" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/build.log" 2>&1 || {
+              grep -E "error:|FAILED|\*\*" "$RUNNER_TEMP/build.log" | sort -u | head -40 > "$RUNNER_TEMP/errors.txt"
+              tail -30 "$RUNNER_TEMP/build.log" >> "$RUNNER_TEMP/errors.txt"
+              python3 check/notices.py "$RUNNER_TEMP/errors.txt" build; exit 1; }
+      - name: Start a simulator
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print([x["udid"] for k in sorted(d) if "iOS" in k for x in d[k] if x["name"].startswith("iPhone")][-1])')
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl list devices booted
+      - name: Made-up film
+        if: always()
+        run: |
+          node check/run.mjs mock "$RUNNER_TEMP/sim/Build/Products/Release-iphonesimulator/DwarfBox.app" "$RUNNER_TEMP/mock.txt" 2> "$RUNNER_TEMP/err.txt" || cat "$RUNNER_TEMP/err.txt" >> "$RUNNER_TEMP/mock.txt"
+          python3 check/notices.py "$RUNNER_TEMP/mock.txt" mock
+      - name: Real film
+        if: always()
+        run: |
+          node check/run.mjs real "$RUNNER_TEMP/sim/Build/Products/Release-iphonesimulator/DwarfBox.app" "$RUNNER_TEMP/real.txt" 2> "$RUNNER_TEMP/err.txt" || cat "$RUNNER_TEMP/err.txt" >> "$RUNNER_TEMP/real.txt"
+          python3 check/notices.py "$RUNNER_TEMP/real.txt" real
