@@ -1,0 +1,100 @@
+name: Build DwarfBox iOS
+
+on:
+  workflow_dispatch:
+
+  push:
+    branches:
+      - feature/ios
+      - main
+    paths:
+      - 'apps/ios/**'
+      - 'packages/core/**'
+      - '.github/workflows/build-ios.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    defaults:
+      run:
+        working-directory: apps/ios
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/ios/package-lock.json
+
+      - name: Environment information
+        run: |
+          node --version
+          npm --version
+          xcodebuild -version
+          pod --version
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install CocoaPods
+        run: |
+          cd ios
+          pod install
+
+      - name: Compile unsigned ARM64 application
+        run: |
+          xcodebuild \
+            -workspace ios/DwarfBox.xcworkspace \
+            -scheme DwarfBox \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DwarfBoxBuild" \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          APP="$RUNNER_TEMP/DwarfBoxBuild/Build/Products/Release-iphoneos/DwarfBox.app"
+
+          test -d "$APP"
+
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+
+          ditto "$APP" \
+            "$RUNNER_TEMP/ipa/Payload/DwarfBox.app"
+
+          cd "$RUNNER_TEMP/ipa"
+
+          zip -qry \
+            "$GITHUB_WORKSPACE/dist/DwarfBox-unsigned-arm64.ipa" \
+            Payload
+
+          cd "$GITHUB_WORKSPACE/dist"
+
+          shasum -a 256 DwarfBox-unsigned-arm64.ipa \
+            > SHA256SUMS.txt
+
+          ls -lh
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: DwarfBox-iOS-unsigned-arm64
+          path: dist/
+          retention-days: 30
+          if-no-files-found: error
