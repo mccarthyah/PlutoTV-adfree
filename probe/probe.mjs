@@ -7,24 +7,26 @@ const FALLBACK_STITCHER = 'https://cfd-v4-service-channel-stitcher-use1-1.prd.pl
 const query = obj => Object.keys(obj).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(String(obj[k]))).join('&');
 const note = msg => console.log('::notice::' + String(msg).replace(/[\r\n]+/g, ' ').slice(0, 400));
 
-async function bootSession() {
+async function bootSession({serverSideAds = true, country = null} = {}) {
   const clientID = '11111111-2222-4333-8444-555555555555';
-  const url = BOOT + '?' + query({appName: 'web', appVersion: '1.0.0', deviceVersion: '145.0.0', deviceModel: 'web',
-    deviceMake: 'chrome', deviceType: 'web', clientID, clientModelNumber: '1.0.0', serverSideAds: true,
-    notificationVersion: 1, appLaunchCount: 1});
-  const r = await fetch(url);
+  const params = {appName: 'web', appVersion: '1.0.0', deviceVersion: '145.0.0', deviceModel: 'web',
+    deviceMake: 'chrome', deviceType: 'web', clientID, clientModelNumber: '1.0.0', serverSideAds,
+    notificationVersion: 1, appLaunchCount: 1};
+  if (country) params.country = country;
+  const r = await fetch(BOOT + '?' + query(params));
   if (!r.ok) throw new Error('boot HTTP ' + r.status);
   const data = await r.json();
-  let params = {};
+  let sp = {};
   if (typeof data.stitcherParams === 'string') {
     for (const part of data.stitcherParams.replace(/^\?/, '').split('&')) {
       const i = part.indexOf('=');
-      if (i > 0) { try { params[decodeURIComponent(part.slice(0, i))] = decodeURIComponent(part.slice(i + 1)); } catch (_) {} }
+      if (i > 0) { try { sp[decodeURIComponent(part.slice(0, i))] = decodeURIComponent(part.slice(i + 1)); } catch (_) {} }
     }
-  } else if (data.stitcherParams && typeof data.stitcherParams === 'object') params = {...data.stitcherParams};
+  } else if (data.stitcherParams && typeof data.stitcherParams === 'object') sp = {...data.stitcherParams};
   const host = typeof data.servers?.stitcher === 'string' && /^https:\/\/[a-z0-9.-]+\.pluto\.tv\/?$/i.test(data.servers.stitcher)
     ? data.servers.stitcher.replace(/\/$/, '') : FALLBACK_STITCHER;
-  return {token: data.sessionToken, params, host, region: data.session?.activeRegion};
+  return {token: data.sessionToken, params: sp, host,
+    region: data.session?.activeRegion, countryCode: data.session?.countryCode, serverSideAds};
 }
 
 async function getJSON(uri, token) {
@@ -116,7 +118,7 @@ async function diagnose(uri) {
     const e = diag.clipIds[a.family + '/' + a.id] || (diag.clipIds[a.family + '/' + a.id] = {seconds: 0, first: i, last: i, advert: a.advert});
     e.seconds += s.duration; e.last = i;
   });
-  diag.clipIds = Object.entries(diag.clipIds).sort((x, y) => y[1].seconds - x[1].seconds).slice(0, 10)
+  diag.clipIds = Object.entries(diag.clipIds).sort((x, y) => y[1].seconds - x[1].seconds).slice(0, 12)
     .map(([k, v]) => ({id: k.slice(0, 90), seconds: round(v.seconds), first: v.first, last: v.last, advert: v.advert}));
   for (const a of master.audio) {
     const loaded = await loadOne(a);
@@ -124,6 +126,7 @@ async function diagnose(uri) {
     let byFamily = cut(loaded.media, filmSegments(loaded.media.segments));
     const byTime = cutByTime(loaded.media, film.parts);
     diag.audio = {
+      unanimous: true,
       seconds: round(loaded.media.seconds),
       byFamilyParts: byFamily.parts.map(p => round(p.seconds)),
       byTimeParts: byTime.parts.map(p => round(p.seconds)),
@@ -138,66 +141,91 @@ async function diagnose(uri) {
   return diag;
 }
 
-async function probeTitle(session, title, episodeId, expectedSeconds) {
+async function probeTitle(label, session, title, episodeId, expectedSeconds) {
   const uri = stitchUri(session, episodeId);
-  const rec = {title, episodeId, expectedSeconds};
-  note(`Probing ${title} (${episodeId}) expected ${expectedSeconds}s`);
+  const rec = {label, title, episodeId, expectedSeconds};
+  note(`Probing [${label}] ${title} (${episodeId}) expected ${expectedSeconds}s`);
   try {
     const film = await loadFilm(uri, {get, expectedSeconds});
     rec.outcome = 'ok';
     rec.film = {seconds: round(film.seconds), adSeconds: round(film.adSeconds),
       parts: film.parts.map(p => ({start: round(p.start), streamStart: round(p.streamStart), seconds: round(p.seconds)})),
       removed: Object.fromEntries(Object.entries(film.removed).map(([k, v]) => [k.slice(0, 80), round(v)]))};
-    note(`${title}: OK film ${Math.round(film.seconds)}s ads removed ${Math.round(film.adSeconds)}s in ${film.parts.length} parts`);
+    note(`[${label}] ${title}: OK film ${Math.round(film.seconds)}s ads removed ${Math.round(film.adSeconds)}s in ${film.parts.length} parts`);
+    if (film.adSeconds < 1) {
+      try { rec.diag = await diagnose(uri); } catch (e2) { rec.diagError = String(e2.message || e2); }
+    }
   } catch (e) {
     rec.outcome = 'throw';
     rec.error = String(e.message || e);
-    note(`${title}: THREW ${rec.error}`);
+    note(`[${label}] ${title}: THREW ${rec.error}`);
     try { rec.diag = await diagnose(uri); } catch (e2) { rec.diagError = String(e2.message || e2); }
   }
   return rec;
 }
 
-async function main() {
-  const session = await bootSession();
-  note('Region ' + session.region + ' stitcher ' + session.host);
+const stitchedId = x => (/episode\/([a-zA-Z0-9_-]+)\//.exec(x.stitched?.urls?.[0]?.url || '') || [])[1];
+
+async function catalogueItems(session) {
   const catalogue = await getJSON('https://api.pluto.tv/v3/vod/categories?includeItems=true&deviceType=web', session.token);
-  const items = (catalogue.categories || []).flatMap(c => (c.items || []).map(x => ({...x, _cat: c.name})));
-  note('Catalogue items ' + items.length);
-  const byId = new Map();
-  const add = (title, id, expected) => { if (id && !byId.has(id)) byId.set(id, {title, id, expected}); };
-  const stitchedId = x => (/episode\/([a-zA-Z0-9_-]+)\//.exec(x.stitched?.urls?.[0]?.url || '') || [])[1];
+  return (catalogue.categories || []).flatMap(c => (c.items || []).map(x => ({...x, _cat: c.name})));
+}
 
-  for (const x of items.filter(x => /spider-man/i.test(x.name || ''))) add(x.name, stitchedId(x), Number(x.duration || 0) / 1000);
-  const south = items.filter(x => /south park/i.test(x.name || ''));
-  for (const x of south.slice(0, 4)) {
-    if (x.seriesID && (x.type === 'series' || (x.seasonsNumbers || []).length)) {
-      try {
-        const s = await getJSON('https://api.pluto.tv/v3/vod/series/' + encodeURIComponent(x.seriesID) + '/seasons?includeItems=true&deviceType=web', session.token);
-        const seasons = Array.isArray(s) ? s : (s.seasons || []);
-        const eps = seasons.flatMap(se => (se.episodes || se.items || []).map(e => ({e, season: se.number ?? se.seasonNumber})));
-        const ep1 = eps.find(({e, season}) => Number(season) === 1 && Number(e.number ?? e.episodeNumber) === 1) || eps[0];
-        if (ep1) add(x.name + ' S' + (ep1.season ?? '?') + 'E' + (ep1.e.number ?? ep1.e.episodeNumber ?? '?') + ' ' + (ep1.e.name || ''), stitchedId(ep1.e), Number(ep1.e.duration || 0) / 1000);
-      } catch (e) { note('South Park seasons failed: ' + e.message); }
-    } else add(x.name, stitchedId(x), Number(x.duration || 0) / 1000);
-  }
-  // Samples: first movie-like item and first series episode not already picked.
-  const sampleMovie = items.find(x => stitchedId(x) && x.type === 'movie');
-  if (sampleMovie) add('Sample movie: ' + sampleMovie.name, stitchedId(sampleMovie), Number(sampleMovie.duration || 0) / 1000);
-  const sampleSeries = items.find(x => x.seriesID && x.seriesID !== south[0]?.seriesID && (x.type === 'series' || (x.seasonsNumbers || []).length));
-  if (sampleSeries) {
-    try {
-      const s = await getJSON('https://api.pluto.tv/v3/vod/series/' + encodeURIComponent(sampleSeries.seriesID) + '/seasons?includeItems=true&deviceType=web', session.token);
-      const seasons = Array.isArray(s) ? s : (s.seasons || []);
-      const eps = seasons.flatMap(se => (se.episodes || se.items || []).map(e => ({e, season: se.number ?? se.seasonNumber})));
-      if (eps[0]) add('Sample series: ' + sampleSeries.name + ' ' + (eps[0].e.name || ''), stitchedId(eps[0].e), Number(eps[0].e.duration || 0) / 1000);
-    } catch (e) { note('Sample series failed: ' + e.message); }
-  }
+async function seriesEpisode(session, seriesId, seasonNo, epNo) {
+  const s = await getJSON('https://api.pluto.tv/v3/vod/series/' + encodeURIComponent(seriesId) + '/seasons?includeItems=true&deviceType=web', session.token);
+  const seasons = Array.isArray(s) ? s : (s.seasons || []);
+  const eps = seasons.flatMap(se => (se.episodes || se.items || []).map(e => ({e, season: se.number ?? se.seasonNumber})));
+  return eps.find(({e, season}) => Number(season) === Number(seasonNo) && Number(e.number ?? e.episodeNumber) === Number(epNo)) || eps[0];
+}
 
-  const results = [{region: session.region, catalogueItems: items.length,
+async function searchAndProbe(label, session, results, {limitSpider = 2} = {}) {
+  const items = await catalogueItems(session);
+  results.push({label, region: session.region, countryCode: session.countryCode, serverSideAds: session.serverSideAds,
+    catalogueItems: items.length,
     spiderFound: items.filter(x => /spider-man/i.test(x.name || '')).map(x => x.name),
-    southParkFound: south.map(x => x.name + ' (' + (x.type || '?') + ')')}];
-  for (const t of byId.values()) results.push(await probeTitle(session, t.title, t.id, t.expected || 0));
+    southParkFound: items.filter(x => /south park/i.test(x.name || '')).map(x => x.name + ' (' + (x.type || '?') + ')')});
+  note(`[${label}] region ${session.region}/${session.countryCode} items ${items.length}`);
+  let probes = 0;
+  for (const x of items.filter(x => /spider-man/i.test(x.name || '')).slice(0, limitSpider)) {
+    if (stitchedId(x)) { results.push(await probeTitle(label, session, x.name, stitchedId(x), Number(x.duration || 0) / 1000)); probes++; }
+  }
+  for (const x of items.filter(x => /south park/i.test(x.name || '')).slice(0, 2)) {
+    try {
+      if (x.seriesID && (x.type === 'series' || (x.seasonsNumbers || []).length)) {
+        const ep = await seriesEpisode(session, x.seriesID, 1, 1);
+        if (ep?.e && stitchedId(ep.e)) { results.push(await probeTitle(label, session, x.name + ' S1E1 ' + (ep.e.name || ''), stitchedId(ep.e), Number(ep.e.duration || 0) / 1000)); probes++; }
+      } else if (stitchedId(x)) { results.push(await probeTitle(label, session, x.name, stitchedId(x), Number(x.duration || 0) / 1000)); probes++; }
+    } catch (e) { note(`[${label}] south park lookup failed: ` + e.message); }
+  }
+  return {items, probes};
+}
+
+async function main() {
+  const results = [];
+  // The app's own settings: serverSideAds=true, region from the viewer's IP.
+  const appUS = await bootSession({serverSideAds: true});
+  const usTrue = await searchAndProbe('US-ssaTrue', appUS, results);
+  // A few US samples under the app's settings (ad fill may vary per request).
+  const sampleMovies = usTrue.items.filter(x => stitchedId(x) && x.type === 'movie').filter((x, i) => i % 800 === 0).slice(0, 3);
+  for (const x of sampleMovies) results.push(await probeTitle('US-ssaTrue', appUS, 'Sample: ' + x.name, stitchedId(x), Number(x.duration || 0) / 1000));
+  // serverSideAds=false: Pluto inserts its own breaks into the playlist.
+  const house = await bootSession({serverSideAds: false});
+  results.push({label: 'US-ssaFalse', region: house.region, countryCode: house.countryCode, serverSideAds: false});
+  const madea = usTrue.items.find(x => /madea's big happy family/i.test(x.name || ''));
+  if (madea) results.push(await probeTitle('US-ssaFalse', house, madea.name, stitchedId(madea), Number(madea.duration || 0) / 1000));
+  try {
+    const tng = await seriesEpisode(house, '5f07a6b7c631ea001a719220', 1, 3);
+    if (tng?.e) results.push(await probeTitle('US-ssaFalse', house, 'Star Trek TNG ' + (tng.e.name || ''), stitchedId(tng.e), Number(tng.e.duration || 0) / 1000));
+  } catch (e) { note('TNG lookup failed: ' + e.message); }
+  for (const x of sampleMovies.slice(0, 2)) results.push(await probeTitle('US-ssaFalse', house, 'Sample: ' + x.name, stitchedId(x), Number(x.duration || 0) / 1000));
+  // Try to get a Canadian catalogue (the reporter's titles live there).
+  try {
+    const ca = await bootSession({serverSideAds: true, country: 'CA'});
+    await searchAndProbe('CA-ssaTrue', ca, results);
+    const caHouse = await bootSession({serverSideAds: false, country: 'CA'});
+    await searchAndProbe('CA-ssaFalse', caHouse, results);
+  } catch (e) { note('CA attempt failed: ' + e.message); }
+
   const {writeFileSync} = await import('node:fs');
   writeFileSync('probe-results.json', JSON.stringify(results, null, 2) + '\n');
   note('Wrote probe-results.json with ' + results.length + ' records');
