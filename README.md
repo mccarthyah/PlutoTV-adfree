@@ -21,6 +21,7 @@ Positions are saved in film time, not counting ads. Diagnostics lists what was r
 - `src/services/adfree.js`: the filter and playlists. `src/services/film.js`: its connection to the app.
 - `native-integration/v0918-adfree/`: the service. The app and `pluto-streamer` must both be 0.9.18.
 - `npm test` runs the filter's tests, which include a real Pluto ad break.
+- `RESEARCH.md` documents how the filter was worked out — captured ad breaks, catalogue/runner surveys, simulations, and the bugs they exposed.
 
 ## References
 
