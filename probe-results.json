@@ -1,959 +1,2377 @@
 [
   {
-    "label": "sessions",
-    "usTrueRegion": "US",
-    "usFalseRegion": "US"
-  },
-  {
     "label": "catalogue",
-    "spiderFound": [],
-    "southParkFound": []
+    "items": 6413,
+    "region": "US"
   },
   {
-    "label": "ep60d9ed29 ssaFalse",
-    "title": "Episode 60d9ed29e474d5001abd5b44",
-    "episodeId": "60d9ed29e474d5001abd5b44",
-    "expectedSeconds": 0,
-    "outcome": "ok",
-    "film": {
-      "seconds": 8990.067,
-      "adSeconds": 10,
-      "parts": [
-        {
-          "start": 0,
-          "streamStart": 0,
-          "seconds": 528.267
-        },
-        {
-          "start": 528.267,
-          "streamStart": 528.267,
-          "seconds": 568.733
-        },
-        {
-          "start": 1097,
-          "streamStart": 1097,
-          "seconds": 663.6
-        },
-        {
-          "start": 1760.6,
-          "streamStart": 1760.6,
-          "seconds": 852
-        },
-        {
-          "start": 2612.6,
-          "streamStart": 2612.6,
-          "seconds": 682.867
-        },
-        {
-          "start": 3295.467,
-          "streamStart": 3295.467,
-          "seconds": 507.333
-        },
-        {
-          "start": 3802.8,
-          "streamStart": 3802.8,
-          "seconds": 542.067
-        },
-        {
-          "start": 4344.867,
-          "streamStart": 4344.867,
-          "seconds": 849.1
-        },
-        {
-          "start": 5193.967,
-          "streamStart": 5193.967,
-          "seconds": 546.067
-        },
-        {
-          "start": 5740.034,
-          "streamStart": 5740.034,
-          "seconds": 893.567
-        },
-        {
-          "start": 6633.601,
-          "streamStart": 6633.601,
-          "seconds": 729.933
-        },
-        {
-          "start": 7363.534,
-          "streamStart": 7363.534,
-          "seconds": 438.733
-        },
-        {
-          "start": 7802.267,
-          "streamStart": 7802.267,
-          "seconds": 816.433
-        },
-        {
-          "start": 8618.7,
-          "streamStart": 8618.7,
-          "seconds": 371.367
-        }
-      ],
-      "removed": {
-        "pluto_tv_o_o/clip": 10
-      }
-    }
-  },
-  {
-    "label": "ep60d9ed29 ssaTrue",
-    "title": "Episode 60d9ed29e474d5001abd5b44",
-    "episodeId": "60d9ed29e474d5001abd5b44",
-    "expectedSeconds": 0,
-    "outcome": "ok",
-    "film": {
-      "seconds": 8990.067,
-      "adSeconds": 10,
-      "parts": [
-        {
-          "start": 0,
-          "streamStart": 0,
-          "seconds": 528.267
-        },
-        {
-          "start": 528.267,
-          "streamStart": 528.267,
-          "seconds": 568.733
-        },
-        {
-          "start": 1097,
-          "streamStart": 1097,
-          "seconds": 663.6
-        },
-        {
-          "start": 1760.6,
-          "streamStart": 1760.6,
-          "seconds": 852
-        },
-        {
-          "start": 2612.6,
-          "streamStart": 2612.6,
-          "seconds": 682.867
-        },
-        {
-          "start": 3295.467,
-          "streamStart": 3295.467,
-          "seconds": 507.333
-        },
-        {
-          "start": 3802.8,
-          "streamStart": 3802.8,
-          "seconds": 542.067
-        },
-        {
-          "start": 4344.867,
-          "streamStart": 4344.867,
-          "seconds": 849.1
-        },
-        {
-          "start": 5193.967,
-          "streamStart": 5193.967,
-          "seconds": 546.067
-        },
-        {
-          "start": 5740.034,
-          "streamStart": 5740.034,
-          "seconds": 893.567
-        },
-        {
-          "start": 6633.601,
-          "streamStart": 6633.601,
-          "seconds": 729.933
-        },
-        {
-          "start": 7363.534,
-          "streamStart": 7363.534,
-          "seconds": 438.733
-        },
-        {
-          "start": 7802.267,
-          "streamStart": 7802.267,
-          "seconds": 816.433
-        },
-        {
-          "start": 8618.7,
-          "streamStart": 8618.7,
-          "seconds": 371.367
-        }
-      ],
-      "removed": {
-        "pluto_tv_o_o/clip": 10
-      }
-    }
-  },
-  {
-    "label": "movie ssaFalse",
     "title": "Tyler Perry's Madea's Big Happy Family",
-    "episodeId": "5f9c9ce17ecf48001a35c8e0",
     "expectedSeconds": 8100,
-    "outcome": "ok",
-    "film": {
-      "seconds": 6375.367,
-      "adSeconds": 0,
-      "parts": [
-        {
-          "start": 0,
-          "streamStart": 0,
-          "seconds": 1107.933
-        },
-        {
-          "start": 1107.933,
-          "streamStart": 1107.933,
-          "seconds": 711.467
-        },
-        {
-          "start": 1819.4,
-          "streamStart": 1819.4,
-          "seconds": 572.367
-        },
-        {
-          "start": 2391.767,
-          "streamStart": 2391.767,
-          "seconds": 544.7
-        },
-        {
-          "start": 2936.467,
-          "streamStart": 2936.467,
-          "seconds": 378.733
-        },
-        {
-          "start": 3315.2,
-          "streamStart": 3315.2,
-          "seconds": 580.433
-        },
-        {
-          "start": 3895.633,
-          "streamStart": 3895.633,
-          "seconds": 587.3
-        },
-        {
-          "start": 4482.933,
-          "streamStart": 4482.933,
-          "seconds": 456.567
-        },
-        {
-          "start": 4939.5,
-          "streamStart": 4939.5,
-          "seconds": 449.433
-        },
-        {
-          "start": 5388.933,
-          "streamStart": 5388.933,
-          "seconds": 482.767
-        },
-        {
-          "start": 5871.7,
-          "streamStart": 5871.7,
-          "seconds": 503.667
-        }
-      ],
-      "removed": {}
-    }
-  },
-  {
-    "label": "movie ssaFalse",
-    "title": "Poltergeist",
-    "episodeId": "6427130ffe0679001a2572cf",
-    "expectedSeconds": 9000,
-    "outcome": "ok",
-    "film": {
-      "seconds": 6864.998,
-      "adSeconds": 5,
-      "parts": [
-        {
-          "start": 0,
-          "streamStart": 0,
-          "seconds": 703.133
-        },
-        {
-          "start": 703.133,
-          "streamStart": 703.133,
-          "seconds": 768.3
-        },
-        {
-          "start": 1471.433,
-          "streamStart": 1471.433,
-          "seconds": 664.867
-        },
-        {
-          "start": 2136.3,
-          "streamStart": 2136.3,
-          "seconds": 427.933
-        },
-        {
-          "start": 2564.233,
-          "streamStart": 2564.233,
-          "seconds": 648.633
-        },
-        {
-          "start": 3212.866,
-          "streamStart": 3212.866,
-          "seconds": 577.433
-        },
-        {
-          "start": 3790.299,
-          "streamStart": 3790.299,
-          "seconds": 426.4
-        },
-        {
-          "start": 4216.699,
-          "streamStart": 4216.699,
-          "seconds": 702.7
-        },
-        {
-          "start": 4919.399,
-          "streamStart": 4919.399,
-          "seconds": 661.633
-        },
-        {
-          "start": 5581.032,
-          "streamStart": 5581.032,
-          "seconds": 404
-        },
-        {
-          "start": 5985.032,
-          "streamStart": 5985.032,
-          "seconds": 563.5
-        },
-        {
-          "start": 6548.532,
-          "streamStart": 6548.532,
-          "seconds": 316.466
-        }
-      ],
-      "removed": {
-        "pluto_tv_o_o/clip": 5
+    "total": 6375.367,
+    "segments": 1280,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 6375.367
       }
-    }
-  },
-  {
-    "label": "movie ssaFalse",
-    "title": "Wayne's World",
-    "episodeId": "66317a38d1a91700139f0ca7",
-    "expectedSeconds": 7200,
-    "outcome": "ok",
-    "film": {
-      "seconds": 5662.609,
-      "adSeconds": 5,
-      "parts": [
-        {
-          "start": 0,
-          "streamStart": 0,
-          "seconds": 1041.476
-        },
-        {
-          "start": 1041.476,
-          "streamStart": 1041.476,
-          "seconds": 559.767
-        },
-        {
-          "start": 1601.243,
-          "streamStart": 1601.243,
-          "seconds": 538.7
-        },
-        {
-          "start": 2139.943,
-          "streamStart": 2139.943,
-          "seconds": 556.3
-        },
-        {
-          "start": 2696.243,
-          "streamStart": 2696.243,
-          "seconds": 438.467
-        },
-        {
-          "start": 3134.71,
-          "streamStart": 3134.71,
-          "seconds": 633.533
-        },
-        {
-          "start": 3768.243,
-          "streamStart": 3768.243,
-          "seconds": 433.033
-        },
-        {
-          "start": 4201.276,
-          "streamStart": 4201.276,
-          "seconds": 473.833
-        },
-        {
-          "start": 4675.109,
-          "streamStart": 4675.109,
-          "seconds": 761.733
-        },
-        {
-          "start": 5436.842,
-          "streamStart": 5436.842,
-          "seconds": 225.767
-        }
-      ],
-      "removed": {
-        "pluto_tv_o_o/clip": 5
+    ],
+    "advertSeconds": 0,
+    "keptSeconds": 6375.367,
+    "runs": [
+      {
+        "key": "pluto/clip/5f9c9cde7ecf48001a35c8db_lg_tylerperrys",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5f9c9cde7ecf48001a35c8db_lg_tylerperrys",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5f9c9cde7ecf48001a35c8db_lg_tylerperrys",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5f9c9cde7ecf48001a35c8db_lg_tylerperrys",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5f9c9cde7ecf48001a35c8db_lg_tylerperrys",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5f9c9cde7ecf48001a35c8db_lg_tylerperrys",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5f9c9cde7ecf48001a35c8db_lg_tylerperrys",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5f9c9cde7ecf48001a35c8db_lg_tylerperrys",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5f9c9cde7ecf48001a35c8db_lg_tylerperrys",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5f9c9cde7ecf48001a35c8db_lg_tylerperrys",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5f9c9cde7ecf48001a35c8db_lg_tylerperrys",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5f9c9cde7ecf48001a35c8db_lg_tylerperrys",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5f9c9cde7ecf48001a35c8db_lg_tylerperrys",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5f9c9cde7ecf48001a35c8db_lg_tylerperrys",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
       }
-    }
+    ],
+    "runCount": 14
   },
   {
-    "label": "movie ssaFalse",
-    "title": "Bloodsport",
-    "episodeId": "5e4f27539f21a9001a3664a7",
-    "expectedSeconds": 7200,
-    "outcome": "ok",
-    "film": {
-      "seconds": 5539.866,
-      "adSeconds": 10,
-      "parts": [
-        {
-          "start": 0,
-          "streamStart": 0,
-          "seconds": 1003.5
-        },
-        {
-          "start": 1003.5,
-          "streamStart": 1003.5,
-          "seconds": 406
-        },
-        {
-          "start": 1409.5,
-          "streamStart": 1409.5,
-          "seconds": 621.067
-        },
-        {
-          "start": 2030.567,
-          "streamStart": 2030.567,
-          "seconds": 629
-        },
-        {
-          "start": 2659.567,
-          "streamStart": 2659.567,
-          "seconds": 475.533
-        },
-        {
-          "start": 3135.1,
-          "streamStart": 3135.1,
-          "seconds": 481.233
-        },
-        {
-          "start": 3616.333,
-          "streamStart": 3616.333,
-          "seconds": 576.733
-        },
-        {
-          "start": 4193.066,
-          "streamStart": 4193.066,
-          "seconds": 422
-        },
-        {
-          "start": 4615.066,
-          "streamStart": 4615.066,
-          "seconds": 510.9
-        },
-        {
-          "start": 5125.966,
-          "streamStart": 5125.966,
-          "seconds": 413.9
-        }
-      ],
-      "removed": {
-        "pluto_tv_o_o/clip": 10
-      }
-    }
-  },
-  {
-    "label": "movie ssaFalse",
-    "title": "End Of Watch",
-    "episodeId": "679957a02a49380014b3f6e5",
-    "expectedSeconds": 9000,
-    "outcome": "ok",
-    "film": {
-      "seconds": 6536.933,
-      "adSeconds": 0,
-      "parts": [
-        {
-          "start": 0,
-          "streamStart": 0,
-          "seconds": 976.333
-        },
-        {
-          "start": 976.333,
-          "streamStart": 976.333,
-          "seconds": 487.133
-        },
-        {
-          "start": 1463.466,
-          "streamStart": 1463.466,
-          "seconds": 428.367
-        },
-        {
-          "start": 1891.833,
-          "streamStart": 1891.833,
-          "seconds": 422.367
-        },
-        {
-          "start": 2314.2,
-          "streamStart": 2314.2,
-          "seconds": 423.5
-        },
-        {
-          "start": 2737.7,
-          "streamStart": 2737.7,
-          "seconds": 423.133
-        },
-        {
-          "start": 3160.833,
-          "streamStart": 3160.833,
-          "seconds": 430.6
-        },
-        {
-          "start": 3591.433,
-          "streamStart": 3591.433,
-          "seconds": 425.4
-        },
-        {
-          "start": 4016.833,
-          "streamStart": 4016.833,
-          "seconds": 451.033
-        },
-        {
-          "start": 4467.866,
-          "streamStart": 4467.866,
-          "seconds": 537.5
-        },
-        {
-          "start": 5005.366,
-          "streamStart": 5005.366,
-          "seconds": 739.7
-        },
-        {
-          "start": 5745.066,
-          "streamStart": 5745.066,
-          "seconds": 791.867
-        }
-      ],
-      "removed": {}
-    }
-  },
-  {
-    "label": "movie ssaFalse",
-    "title": "Next of Kin",
-    "episodeId": "65005f703b200500137b6321",
-    "expectedSeconds": 9000,
-    "outcome": "ok",
-    "film": {
-      "seconds": 6498.7,
-      "adSeconds": 10,
-      "parts": [
-        {
-          "start": 0,
-          "streamStart": 0,
-          "seconds": 546.967
-        },
-        {
-          "start": 546.967,
-          "streamStart": 546.967,
-          "seconds": 593.767
-        },
-        {
-          "start": 1140.734,
-          "streamStart": 1140.734,
-          "seconds": 684.233
-        },
-        {
-          "start": 1824.967,
-          "streamStart": 1824.967,
-          "seconds": 469.333
-        },
-        {
-          "start": 2294.3,
-          "streamStart": 2294.3,
-          "seconds": 574.933
-        },
-        {
-          "start": 2869.233,
-          "streamStart": 2869.233,
-          "seconds": 531.767
-        },
-        {
-          "start": 3401,
-          "streamStart": 3401,
-          "seconds": 437.733
-        },
-        {
-          "start": 3838.733,
-          "streamStart": 3838.733,
-          "seconds": 481.767
-        },
-        {
-          "start": 4320.5,
-          "streamStart": 4320.5,
-          "seconds": 512.767
-        },
-        {
-          "start": 4833.267,
-          "streamStart": 4833.267,
-          "seconds": 595.167
-        },
-        {
-          "start": 5428.434,
-          "streamStart": 5428.434,
-          "seconds": 408.6
-        },
-        {
-          "start": 5837.034,
-          "streamStart": 5837.034,
-          "seconds": 391.033
-        },
-        {
-          "start": 6228.067,
-          "streamStart": 6228.067,
-          "seconds": 270.633
-        }
-      ],
-      "removed": {
-        "pluto_tv_o_o/clip": 10
-      }
-    }
-  },
-  {
-    "label": "movie ssaFalse",
-    "title": "Bad Santa 2",
-    "episodeId": "64935a2183f709001389ef4c",
-    "expectedSeconds": 7200,
-    "outcome": "ok",
-    "film": {
-      "seconds": 5535.699,
-      "adSeconds": 10,
-      "parts": [
-        {
-          "start": 0,
-          "streamStart": 0,
-          "seconds": 982.833
-        },
-        {
-          "start": 982.833,
-          "streamStart": 982.833,
-          "seconds": 408.267
-        },
-        {
-          "start": 1391.1,
-          "streamStart": 1391.1,
-          "seconds": 533.833
-        },
-        {
-          "start": 1924.933,
-          "streamStart": 1924.933,
-          "seconds": 443.233
-        },
-        {
-          "start": 2368.166,
-          "streamStart": 2368.166,
-          "seconds": 446.367
-        },
-        {
-          "start": 2814.533,
-          "streamStart": 2814.533,
-          "seconds": 443.6
-        },
-        {
-          "start": 3258.133,
-          "streamStart": 3258.133,
-          "seconds": 409.533
-        },
-        {
-          "start": 3667.666,
-          "streamStart": 3667.666,
-          "seconds": 515.766
-        },
-        {
-          "start": 4183.432,
-          "streamStart": 4183.432,
-          "seconds": 484.367
-        },
-        {
-          "start": 4667.799,
-          "streamStart": 4667.799,
-          "seconds": 867.9
-        }
-      ],
-      "removed": {
-        "pluto_tv_o_o/clip": 10
-      }
-    }
-  },
-  {
-    "label": "movie ssaTrue",
-    "title": "Tyler Perry's Madea's Big Happy Family",
-    "episodeId": "5f9c9ce17ecf48001a35c8e0",
+    "title": "Ghosts of Girlfriends Past",
     "expectedSeconds": 8100,
-    "outcome": "ok",
-    "film": {
-      "seconds": 6375.367,
-      "adSeconds": 0,
-      "parts": [
-        {
-          "start": 0,
-          "streamStart": 0,
-          "seconds": 1107.933
-        },
-        {
-          "start": 1107.933,
-          "streamStart": 1107.933,
-          "seconds": 711.467
-        },
-        {
-          "start": 1819.4,
-          "streamStart": 1819.4,
-          "seconds": 572.367
-        },
-        {
-          "start": 2391.767,
-          "streamStart": 2391.767,
-          "seconds": 544.7
-        },
-        {
-          "start": 2936.467,
-          "streamStart": 2936.467,
-          "seconds": 378.733
-        },
-        {
-          "start": 3315.2,
-          "streamStart": 3315.2,
-          "seconds": 580.433
-        },
-        {
-          "start": 3895.633,
-          "streamStart": 3895.633,
-          "seconds": 587.3
-        },
-        {
-          "start": 4482.933,
-          "streamStart": 4482.933,
-          "seconds": 456.567
-        },
-        {
-          "start": 4939.5,
-          "streamStart": 4939.5,
-          "seconds": 449.433
-        },
-        {
-          "start": 5388.933,
-          "streamStart": 5388.933,
-          "seconds": 482.767
-        },
-        {
-          "start": 5871.7,
-          "streamStart": 5871.7,
-          "seconds": 503.667
-        }
-      ],
-      "removed": {}
-    }
+    "total": 6044.634,
+    "segments": 1213,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 6034.634
+      }
+    ],
+    "advertSeconds": 10,
+    "keptSeconds": 6034.634,
+    "runs": [
+      {
+        "key": "pluto/clip/6ae3cf03bb38bb9fe999a852_089040e9-8934-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6ae3cf03bb38bb9fe999a852_089040e9-8934-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6ae3cf03bb38bb9fe999a852_089040e9-8934-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6ae3cf03bb38bb9fe999a852_089040e9-8934-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6ae3cf03bb38bb9fe999a852_089040e9-8934-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6ae3cf03bb38bb9fe999a852_089040e9-8934-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6ae3cf03bb38bb9fe999a852_089040e9-8934-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6ae3cf03bb38bb9fe999a852_089040e9-8934-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6ae3cf03bb38bb9fe999a852_089040e9-8934-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6ae3cf03bb38bb9fe999a852_089040e9-8934-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6ae3cf03bb38bb9fe999a852_089040e9-8934-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6ae3cf03bb38bb9fe999a852_089040e9-8934-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6ae3cf03bb38bb9fe999a852_089040e9-8934-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6ae3cf03bb38bb9fe999a852_089040e9-8934-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      }
+    ],
+    "runCount": 14
   },
   {
-    "label": "movie ssaTrue",
-    "title": "Poltergeist",
-    "episodeId": "6427130ffe0679001a2572cf",
+    "title": "The Departed",
+    "expectedSeconds": 11700,
+    "total": 9075.066,
+    "segments": 1821,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 9075.066
+      }
+    ],
+    "advertSeconds": 0,
+    "keptSeconds": 9075.066,
+    "runs": [
+      {
+        "key": "pluto/clip/69263928270d239ba3d0799f_47391350_e960_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69263928270d239ba3d0799f_47391350_e960_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69263928270d239ba3d0799f_47391350_e960_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69263928270d239ba3d0799f_47391350_e960_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69263928270d239ba3d0799f_47391350_e960_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69263928270d239ba3d0799f_47391350_e960_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69263928270d239ba3d0799f_47391350_e960_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69263928270d239ba3d0799f_47391350_e960_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69263928270d239ba3d0799f_47391350_e960_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69263928270d239ba3d0799f_47391350_e960_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69263928270d239ba3d0799f_47391350_e960_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69263928270d239ba3d0799f_47391350_e960_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69263928270d239ba3d0799f_47391350_e960_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69263928270d239ba3d0799f_47391350_e960_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      }
+    ],
+    "runCount": 14
+  },
+  {
+    "title": "Chicago",
     "expectedSeconds": 9000,
-    "outcome": "ok",
-    "film": {
-      "seconds": 6864.998,
-      "adSeconds": 5,
-      "parts": [
-        {
-          "start": 0,
-          "streamStart": 0,
-          "seconds": 703.133
-        },
-        {
-          "start": 703.133,
-          "streamStart": 703.133,
-          "seconds": 768.3
-        },
-        {
-          "start": 1471.433,
-          "streamStart": 1471.433,
-          "seconds": 664.867
-        },
-        {
-          "start": 2136.3,
-          "streamStart": 2136.3,
-          "seconds": 427.933
-        },
-        {
-          "start": 2564.233,
-          "streamStart": 2564.233,
-          "seconds": 648.633
-        },
-        {
-          "start": 3212.866,
-          "streamStart": 3212.866,
-          "seconds": 577.433
-        },
-        {
-          "start": 3790.299,
-          "streamStart": 3790.299,
-          "seconds": 426.4
-        },
-        {
-          "start": 4216.699,
-          "streamStart": 4216.699,
-          "seconds": 702.7
-        },
-        {
-          "start": 4919.399,
-          "streamStart": 4919.399,
-          "seconds": 661.633
-        },
-        {
-          "start": 5581.032,
-          "streamStart": 5581.032,
-          "seconds": 404
-        },
-        {
-          "start": 5985.032,
-          "streamStart": 5985.032,
-          "seconds": 563.5
-        },
-        {
-          "start": 6548.532,
-          "streamStart": 6548.532,
-          "seconds": 316.466
-        }
-      ],
-      "removed": {
-        "pluto_tv_o_o/clip": 5
+    "total": 6808.675,
+    "segments": 1368,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 6808.675
       }
-    }
+    ],
+    "advertSeconds": 0,
+    "keptSeconds": 6808.675,
+    "runs": [
+      {
+        "key": "pluto/clip/613fcccf766f2a00142e6bd7_b88b29f0_b11a_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/613fcccf766f2a00142e6bd7_b88b29f0_b11a_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/613fcccf766f2a00142e6bd7_b88b29f0_b11a_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/613fcccf766f2a00142e6bd7_b88b29f0_b11a_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/613fcccf766f2a00142e6bd7_b88b29f0_b11a_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/613fcccf766f2a00142e6bd7_b88b29f0_b11a_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/613fcccf766f2a00142e6bd7_b88b29f0_b11a_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/613fcccf766f2a00142e6bd7_b88b29f0_b11a_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/613fcccf766f2a00142e6bd7_b88b29f0_b11a_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/613fcccf766f2a00142e6bd7_b88b29f0_b11a_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/613fcccf766f2a00142e6bd7_b88b29f0_b11a_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/613fcccf766f2a00142e6bd7_b88b29f0_b11a_",
+        "seconds": 5.009,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/613fcccf766f2a00142e6bd7_b88b29f0_b11a_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/613fcccf766f2a00142e6bd7_b88b29f0_b11a_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      }
+    ],
+    "runCount": 14
   },
   {
-    "label": "movie ssaTrue",
-    "title": "Wayne's World",
-    "episodeId": "66317a38d1a91700139f0ca7",
-    "expectedSeconds": 7200,
-    "outcome": "ok",
-    "film": {
-      "seconds": 5662.609,
-      "adSeconds": 5,
-      "parts": [
-        {
-          "start": 0,
-          "streamStart": 0,
-          "seconds": 1041.476
-        },
-        {
-          "start": 1041.476,
-          "streamStart": 1041.476,
-          "seconds": 559.767
-        },
-        {
-          "start": 1601.243,
-          "streamStart": 1601.243,
-          "seconds": 538.7
-        },
-        {
-          "start": 2139.943,
-          "streamStart": 2139.943,
-          "seconds": 556.3
-        },
-        {
-          "start": 2696.243,
-          "streamStart": 2696.243,
-          "seconds": 438.467
-        },
-        {
-          "start": 3134.71,
-          "streamStart": 3134.71,
-          "seconds": 633.533
-        },
-        {
-          "start": 3768.243,
-          "streamStart": 3768.243,
-          "seconds": 433.033
-        },
-        {
-          "start": 4201.276,
-          "streamStart": 4201.276,
-          "seconds": 473.833
-        },
-        {
-          "start": 4675.109,
-          "streamStart": 4675.109,
-          "seconds": 761.733
-        },
-        {
-          "start": 5436.842,
-          "streamStart": 5436.842,
-          "seconds": 225.767
-        }
-      ],
-      "removed": {
-        "pluto_tv_o_o/clip": 5
+    "title": "Beverly Hills Cop II",
+    "expectedSeconds": 8100,
+    "total": 6178.935,
+    "segments": 1241,
+    "firstPattern": "other",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "Paramount_Pictures_LF/clip",
+        "s": 6178.935
       }
-    }
+    ],
+    "advertSeconds": 0,
+    "keptSeconds": 6178.935,
+    "runs": [
+      {
+        "key": "Paramount_Pictures_LF/clip/clip",
+        "seconds": 6178.935,
+        "programme": false,
+        "advert": false
+      }
+    ],
+    "runCount": 1
   },
   {
-    "label": "movie ssaTrue",
-    "title": "Bloodsport",
-    "episodeId": "5e4f27539f21a9001a3664a7",
-    "expectedSeconds": 7200,
-    "outcome": "ok",
-    "film": {
-      "seconds": 5539.866,
-      "adSeconds": 10,
-      "parts": [
-        {
-          "start": 0,
-          "streamStart": 0,
-          "seconds": 1003.5
-        },
-        {
-          "start": 1003.5,
-          "streamStart": 1003.5,
-          "seconds": 406
-        },
-        {
-          "start": 1409.5,
-          "streamStart": 1409.5,
-          "seconds": 621.067
-        },
-        {
-          "start": 2030.567,
-          "streamStart": 2030.567,
-          "seconds": 629
-        },
-        {
-          "start": 2659.567,
-          "streamStart": 2659.567,
-          "seconds": 475.533
-        },
-        {
-          "start": 3135.1,
-          "streamStart": 3135.1,
-          "seconds": 481.233
-        },
-        {
-          "start": 3616.333,
-          "streamStart": 3616.333,
-          "seconds": 576.733
-        },
-        {
-          "start": 4193.066,
-          "streamStart": 4193.066,
-          "seconds": 422
-        },
-        {
-          "start": 4615.066,
-          "streamStart": 4615.066,
-          "seconds": 510.9
-        },
-        {
-          "start": 5125.966,
-          "streamStart": 5125.966,
-          "seconds": 413.9
-        }
-      ],
-      "removed": {
-        "pluto_tv_o_o/clip": 10
+    "title": "The Hidden Fortress",
+    "expectedSeconds": 10800,
+    "total": 8353.098,
+    "segments": 1678,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 8343.098
       }
-    }
+    ],
+    "advertSeconds": 10,
+    "keptSeconds": 8343.098,
+    "runs": [
+      {
+        "key": "pluto/clip/699634fb29ff58622d5dbb3a_f69b3115_2c5b_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/699634fb29ff58622d5dbb3a_f69b3115_2c5b_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/699634fb29ff58622d5dbb3a_f69b3115_2c5b_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/699634fb29ff58622d5dbb3a_f69b3115_2c5b_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/699634fb29ff58622d5dbb3a_f69b3115_2c5b_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/699634fb29ff58622d5dbb3a_f69b3115_2c5b_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/699634fb29ff58622d5dbb3a_f69b3115_2c5b_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/699634fb29ff58622d5dbb3a_f69b3115_2c5b_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/699634fb29ff58622d5dbb3a_f69b3115_2c5b_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/699634fb29ff58622d5dbb3a_f69b3115_2c5b_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/699634fb29ff58622d5dbb3a_f69b3115_2c5b_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/699634fb29ff58622d5dbb3a_f69b3115_2c5b_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/699634fb29ff58622d5dbb3a_f69b3115_2c5b_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/699634fb29ff58622d5dbb3a_f69b3115_2c5b_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      }
+    ],
+    "runCount": 14
+  },
+  {
+    "title": "Steppin",
+    "expectedSeconds": 7200,
+    "total": 5141.901,
+    "segments": 1033,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 5131.901
+      }
+    ],
+    "advertSeconds": 10,
+    "keptSeconds": 5131.901,
+    "runs": [
+      {
+        "key": "pluto/clip/62350973bfc8530013390eac_STEPPIN_THE_MO",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/62350973bfc8530013390eac_STEPPIN_THE_MO",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/62350973bfc8530013390eac_STEPPIN_THE_MO",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/62350973bfc8530013390eac_STEPPIN_THE_MO",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/62350973bfc8530013390eac_STEPPIN_THE_MO",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/62350973bfc8530013390eac_STEPPIN_THE_MO",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/62350973bfc8530013390eac_STEPPIN_THE_MO",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/62350973bfc8530013390eac_STEPPIN_THE_MO",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/62350973bfc8530013390eac_STEPPIN_THE_MO",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/62350973bfc8530013390eac_STEPPIN_THE_MO",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/62350973bfc8530013390eac_STEPPIN_THE_MO",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/62350973bfc8530013390eac_STEPPIN_THE_MO",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/62350973bfc8530013390eac_STEPPIN_THE_MO",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/62350973bfc8530013390eac_STEPPIN_THE_MO",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      }
+    ],
+    "runCount": 14
+  },
+  {
+    "title": "A Simple Plan",
+    "expectedSeconds": 9000,
+    "total": 7274.1,
+    "segments": 1462,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 7274.1
+      }
+    ],
+    "advertSeconds": 0,
+    "keptSeconds": 7274.1,
+    "runs": [
+      {
+        "key": "pluto/clip/5a9dd741fb6f2f17481aff74_asimpleplan",
+        "seconds": 7274.1,
+        "programme": true,
+        "advert": false
+      }
+    ],
+    "runCount": 1
+  },
+  {
+    "title": "Saving Private Ryan",
+    "expectedSeconds": 13500,
+    "total": 10169.168,
+    "segments": 2041,
+    "firstPattern": "other",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "Paramount_Pictures_LF/clip",
+        "s": 10164.168
+      }
+    ],
+    "advertSeconds": 5,
+    "keptSeconds": 10164.168,
+    "runs": [
+      {
+        "key": "Paramount_Pictures_LF/clip/clip",
+        "seconds": 10164.168,
+        "programme": false,
+        "advert": false
+      },
+      {
+        "key": "pluto_tv_o_o/clip/clip",
+        "seconds": 5,
+        "programme": false,
+        "advert": true
+      }
+    ],
+    "runCount": 2
+  },
+  {
+    "title": "Scream",
+    "expectedSeconds": 9000,
+    "total": 6673.344,
+    "segments": 1340,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 6673.344
+      }
+    ],
+    "advertSeconds": 0,
+    "keptSeconds": 6673.344,
+    "runs": [
+      {
+        "key": "pluto/clip/5fcac999ce9667001a29cd65_scream1996_362",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fcac999ce9667001a29cd65_scream1996_362",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fcac999ce9667001a29cd65_scream1996_362",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fcac999ce9667001a29cd65_scream1996_362",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fcac999ce9667001a29cd65_scream1996_362",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fcac999ce9667001a29cd65_scream1996_362",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fcac999ce9667001a29cd65_scream1996_362",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fcac999ce9667001a29cd65_scream1996_362",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fcac999ce9667001a29cd65_scream1996_362",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fcac999ce9667001a29cd65_scream1996_362",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fcac999ce9667001a29cd65_scream1996_362",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fcac999ce9667001a29cd65_scream1996_362",
+        "seconds": 5.009,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fcac999ce9667001a29cd65_scream1996_362",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fcac999ce9667001a29cd65_scream1996_362",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      }
+    ],
+    "runCount": 14
+  },
+  {
+    "title": "The Mummy (1999)",
+    "expectedSeconds": 9900,
+    "total": 7484,
+    "segments": 1504,
+    "firstPattern": "other",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "nbcu__lf/clip",
+        "s": 7484
+      }
+    ],
+    "advertSeconds": 0,
+    "keptSeconds": 7484,
+    "runs": [
+      {
+        "key": "nbcu__lf/clip/clip",
+        "seconds": 7484,
+        "programme": false,
+        "advert": false
+      }
+    ],
+    "runCount": 1
+  },
+  {
+    "title": "I, Frankenstein",
+    "expectedSeconds": 7200,
+    "total": 5548.865,
+    "segments": 1114,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 5543.865
+      }
+    ],
+    "advertSeconds": 5,
+    "keptSeconds": 5543.865,
+    "runs": [
+      {
+        "key": "pluto/clip/5febdccf9af1dc001aba8ffc_lg_ifrankenste",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5febdccf9af1dc001aba8ffc_lg_ifrankenste",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5febdccf9af1dc001aba8ffc_lg_ifrankenste",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5febdccf9af1dc001aba8ffc_lg_ifrankenste",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5febdccf9af1dc001aba8ffc_lg_ifrankenste",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5febdccf9af1dc001aba8ffc_lg_ifrankenste",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5febdccf9af1dc001aba8ffc_lg_ifrankenste",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5febdccf9af1dc001aba8ffc_lg_ifrankenste",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5febdccf9af1dc001aba8ffc_lg_ifrankenste",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5febdccf9af1dc001aba8ffc_lg_ifrankenste",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5febdccf9af1dc001aba8ffc_lg_ifrankenste",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5febdccf9af1dc001aba8ffc_lg_ifrankenste",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5febdccf9af1dc001aba8ffc_lg_ifrankenste",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5febdccf9af1dc001aba8ffc_lg_ifrankenste",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      }
+    ],
+    "runCount": 14
+  },
+  {
+    "title": "Invaders From Mars",
+    "expectedSeconds": 7200,
+    "total": 5969.033,
+    "segments": 1197,
+    "firstPattern": "other",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "MGM_Studios/clip",
+        "s": 5969.033
+      }
+    ],
+    "advertSeconds": 0,
+    "keptSeconds": 5969.033,
+    "runs": [
+      {
+        "key": "MGM_Studios/clip/clip",
+        "seconds": 5969.033,
+        "programme": false,
+        "advert": false
+      }
+    ],
+    "runCount": 1
+  },
+  {
+    "title": "The Lost Boys",
+    "expectedSeconds": 8100,
+    "total": 5848.066,
+    "segments": 1175,
+    "firstPattern": "other",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "warner_bros/clip",
+        "s": 5843.066
+      }
+    ],
+    "advertSeconds": 5,
+    "keptSeconds": 5843.066,
+    "runs": [
+      {
+        "key": "warner_bros/clip/clip",
+        "seconds": 5843.066,
+        "programme": false,
+        "advert": false
+      },
+      {
+        "key": "pluto_tv_o_o/clip/clip",
+        "seconds": 5,
+        "programme": false,
+        "advert": true
+      }
+    ],
+    "runCount": 2
+  },
+  {
+    "title": "Indecent Proposal",
+    "expectedSeconds": 9000,
+    "total": 7016.232,
+    "segments": 1408,
+    "firstPattern": "other",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "Paramount_Pictures_LF/clip",
+        "s": 7016.232
+      }
+    ],
+    "advertSeconds": 0,
+    "keptSeconds": 7016.232,
+    "runs": [
+      {
+        "key": "Paramount_Pictures_LF/clip/clip",
+        "seconds": 7016.232,
+        "programme": false,
+        "advert": false
+      }
+    ],
+    "runCount": 1
+  },
+  {
+    "title": "The Beaver",
+    "expectedSeconds": 6300,
+    "total": 5458.132,
+    "segments": 1094,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 5458.132
+      }
+    ],
+    "advertSeconds": 0,
+    "keptSeconds": 5458.132,
+    "runs": [
+      {
+        "key": "pluto/clip/5e1e04c2d65e92e03ffbe4fa_15ddc10f_7839_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5e1e04c2d65e92e03ffbe4fa_15ddc10f_7839_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5e1e04c2d65e92e03ffbe4fa_15ddc10f_7839_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5e1e04c2d65e92e03ffbe4fa_15ddc10f_7839_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5e1e04c2d65e92e03ffbe4fa_15ddc10f_7839_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5e1e04c2d65e92e03ffbe4fa_15ddc10f_7839_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5e1e04c2d65e92e03ffbe4fa_15ddc10f_7839_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5e1e04c2d65e92e03ffbe4fa_15ddc10f_7839_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5e1e04c2d65e92e03ffbe4fa_15ddc10f_7839_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5e1e04c2d65e92e03ffbe4fa_15ddc10f_7839_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5e1e04c2d65e92e03ffbe4fa_15ddc10f_7839_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5e1e04c2d65e92e03ffbe4fa_15ddc10f_7839_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5e1e04c2d65e92e03ffbe4fa_15ddc10f_7839_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5e1e04c2d65e92e03ffbe4fa_15ddc10f_7839_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      }
+    ],
+    "runCount": 14
+  },
+  {
+    "title": "12 Angry Men",
+    "expectedSeconds": 7200,
+    "total": 5772.933,
+    "segments": 1159,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 5767.933
+      }
+    ],
+    "advertSeconds": 5,
+    "keptSeconds": 5767.933,
+    "runs": [
+      {
+        "key": "pluto/clip/61c227d9161b65001a94cdee_4371650d-46e4-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/61c227d9161b65001a94cdee_4371650d-46e4-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/61c227d9161b65001a94cdee_4371650d-46e4-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/61c227d9161b65001a94cdee_4371650d-46e4-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/61c227d9161b65001a94cdee_4371650d-46e4-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/61c227d9161b65001a94cdee_4371650d-46e4-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/61c227d9161b65001a94cdee_4371650d-46e4-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/61c227d9161b65001a94cdee_4371650d-46e4-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/61c227d9161b65001a94cdee_4371650d-46e4-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/61c227d9161b65001a94cdee_4371650d-46e4-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/61c227d9161b65001a94cdee_4371650d-46e4-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/61c227d9161b65001a94cdee_4371650d-46e4-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/61c227d9161b65001a94cdee_4371650d-46e4-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/61c227d9161b65001a94cdee_4371650d-46e4-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      }
+    ],
+    "runCount": 14
+  },
+  {
+    "title": "The Alamo",
+    "expectedSeconds": 11700,
+    "total": 9716.867,
+    "segments": 1948,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 9716.867
+      }
+    ],
+    "advertSeconds": 0,
+    "keptSeconds": 9716.867,
+    "runs": [
+      {
+        "key": "pluto/clip/5ff7dc0f926015001311d201_ebdd5d60-aec8-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5ff7dc0f926015001311d201_ebdd5d60-aec8-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5ff7dc0f926015001311d201_ebdd5d60-aec8-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5ff7dc0f926015001311d201_ebdd5d60-aec8-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5ff7dc0f926015001311d201_ebdd5d60-aec8-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5ff7dc0f926015001311d201_ebdd5d60-aec8-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5ff7dc0f926015001311d201_ebdd5d60-aec8-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5ff7dc0f926015001311d201_ebdd5d60-aec8-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5ff7dc0f926015001311d201_ebdd5d60-aec8-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5ff7dc0f926015001311d201_ebdd5d60-aec8-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5ff7dc0f926015001311d201_ebdd5d60-aec8-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5ff7dc0f926015001311d201_ebdd5d60-aec8-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5ff7dc0f926015001311d201_ebdd5d60-aec8-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5ff7dc0f926015001311d201_ebdd5d60-aec8-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      }
+    ],
+    "runCount": 14
+  },
+  {
+    "title": "Rumours",
+    "expectedSeconds": 7200,
+    "total": 6253.999,
+    "segments": 1256,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 6248.999
+      }
+    ],
+    "advertSeconds": 5,
+    "keptSeconds": 6248.999,
+    "runs": [
+      {
+        "key": "pluto/clip/69a0a20b4b1996b7d1daedb8_0253f335_b74c_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69a0a20b4b1996b7d1daedb8_0253f335_b74c_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69a0a20b4b1996b7d1daedb8_0253f335_b74c_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69a0a20b4b1996b7d1daedb8_0253f335_b74c_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69a0a20b4b1996b7d1daedb8_0253f335_b74c_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69a0a20b4b1996b7d1daedb8_0253f335_b74c_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69a0a20b4b1996b7d1daedb8_0253f335_b74c_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69a0a20b4b1996b7d1daedb8_0253f335_b74c_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69a0a20b4b1996b7d1daedb8_0253f335_b74c_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69a0a20b4b1996b7d1daedb8_0253f335_b74c_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69a0a20b4b1996b7d1daedb8_0253f335_b74c_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69a0a20b4b1996b7d1daedb8_0253f335_b74c_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69a0a20b4b1996b7d1daedb8_0253f335_b74c_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69a0a20b4b1996b7d1daedb8_0253f335_b74c_",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      }
+    ],
+    "runCount": 14
+  },
+  {
+    "title": "The Time Machine",
+    "expectedSeconds": 7200,
+    "total": 5756.468,
+    "segments": 1156,
+    "firstPattern": "other",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "Paramount_Pictures/clip",
+        "s": 5746.468
+      }
+    ],
+    "advertSeconds": 10,
+    "keptSeconds": 5746.468,
+    "runs": [
+      {
+        "key": "Paramount_Pictures/clip/clip",
+        "seconds": 5746.468,
+        "programme": false,
+        "advert": false
+      },
+      {
+        "key": "pluto_tv_o_o/clip/clip",
+        "seconds": 10,
+        "programme": false,
+        "advert": true
+      }
+    ],
+    "runCount": 2
+  },
+  {
+    "title": "Star Trek VI: The Undiscovered Country",
+    "expectedSeconds": 9000,
+    "total": 6595.733,
+    "segments": 1324,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 6595.733
+      }
+    ],
+    "advertSeconds": 0,
+    "keptSeconds": 6595.733,
+    "runs": [
+      {
+        "key": "pluto/clip/66a816812fca0600131d4821_8b256d84-8d2e-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/66a816812fca0600131d4821_8b256d84-8d2e-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/66a816812fca0600131d4821_8b256d84-8d2e-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/66a816812fca0600131d4821_8b256d84-8d2e-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/66a816812fca0600131d4821_8b256d84-8d2e-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/66a816812fca0600131d4821_8b256d84-8d2e-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/66a816812fca0600131d4821_8b256d84-8d2e-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/66a816812fca0600131d4821_8b256d84-8d2e-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/66a816812fca0600131d4821_8b256d84-8d2e-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/66a816812fca0600131d4821_8b256d84-8d2e-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/66a816812fca0600131d4821_8b256d84-8d2e-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/66a816812fca0600131d4821_8b256d84-8d2e-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/66a816812fca0600131d4821_8b256d84-8d2e-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/66a816812fca0600131d4821_8b256d84-8d2e-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      }
+    ],
+    "runCount": 14
+  },
+  {
+    "title": "Motel Hell",
+    "expectedSeconds": 7200,
+    "total": 6103.833,
+    "segments": 1226,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 6093.833
+      }
+    ],
+    "advertSeconds": 10,
+    "keptSeconds": 6093.833,
+    "runs": [
+      {
+        "key": "pluto/clip/5d9e54ff1727763a8d6f6024_motelhell",
+        "seconds": 6093.833,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto_tv_o_o/clip/clip",
+        "seconds": 10,
+        "programme": false,
+        "advert": true
+      }
+    ],
+    "runCount": 2
+  },
+  {
+    "title": "The Phantom Of The Opera (1925)",
+    "expectedSeconds": 5400,
+    "total": 4721.834,
+    "segments": 948,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 4721.834
+      }
+    ],
+    "advertSeconds": 0,
+    "keptSeconds": 4721.834,
+    "runs": [
+      {
+        "key": "pluto/clip/6018c775e5b36a001a3ff668_5c9bafb0-7036-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6018c775e5b36a001a3ff668_5c9bafb0-7036-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6018c775e5b36a001a3ff668_5c9bafb0-7036-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6018c775e5b36a001a3ff668_5c9bafb0-7036-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6018c775e5b36a001a3ff668_5c9bafb0-7036-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6018c775e5b36a001a3ff668_5c9bafb0-7036-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6018c775e5b36a001a3ff668_5c9bafb0-7036-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6018c775e5b36a001a3ff668_5c9bafb0-7036-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6018c775e5b36a001a3ff668_5c9bafb0-7036-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6018c775e5b36a001a3ff668_5c9bafb0-7036-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6018c775e5b36a001a3ff668_5c9bafb0-7036-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6018c775e5b36a001a3ff668_5c9bafb0-7036-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6018c775e5b36a001a3ff668_5c9bafb0-7036-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6018c775e5b36a001a3ff668_5c9bafb0-7036-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      }
+    ],
+    "runCount": 14
+  },
+  {
+    "title": "The Legend 2 [English Subtitled]",
+    "expectedSeconds": 8100,
+    "total": 5803.668,
+    "segments": 1166,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 5798.668
+      }
+    ],
+    "advertSeconds": 5,
+    "keptSeconds": 5798.668,
+    "runs": [
+      {
+        "key": "pluto/clip/6821f3a09f0436e1ab1ed09c_The_Legend_2_C",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6821f3a09f0436e1ab1ed09c_The_Legend_2_C",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6821f3a09f0436e1ab1ed09c_The_Legend_2_C",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6821f3a09f0436e1ab1ed09c_The_Legend_2_C",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6821f3a09f0436e1ab1ed09c_The_Legend_2_C",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6821f3a09f0436e1ab1ed09c_The_Legend_2_C",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6821f3a09f0436e1ab1ed09c_The_Legend_2_C",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6821f3a09f0436e1ab1ed09c_The_Legend_2_C",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6821f3a09f0436e1ab1ed09c_The_Legend_2_C",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6821f3a09f0436e1ab1ed09c_The_Legend_2_C",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6821f3a09f0436e1ab1ed09c_The_Legend_2_C",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6821f3a09f0436e1ab1ed09c_The_Legend_2_C",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6821f3a09f0436e1ab1ed09c_The_Legend_2_C",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/6821f3a09f0436e1ab1ed09c_The_Legend_2_C",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      }
+    ],
+    "runCount": 14
+  },
+  {
+    "title": "Rabid",
+    "expectedSeconds": 7200,
+    "total": 5457.431,
+    "segments": 1096,
+    "firstPattern": "other",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "shout__factory_tv/clip",
+        "s": 5452.431
+      }
+    ],
+    "advertSeconds": 5,
+    "keptSeconds": 5452.431,
+    "runs": [
+      {
+        "key": "shout__factory_tv/clip/clip",
+        "seconds": 5452.431,
+        "programme": false,
+        "advert": false
+      },
+      {
+        "key": "pluto_tv_o_o/clip/clip",
+        "seconds": 5,
+        "programme": false,
+        "advert": true
+      }
+    ],
+    "runCount": 2
+  },
+  {
+    "title": "Past Lives",
+    "expectedSeconds": 8100,
+    "total": 6327.999,
+    "segments": 1271,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 6327.999
+      }
+    ],
+    "advertSeconds": 0,
+    "keptSeconds": 6327.999,
+    "runs": [
+      {
+        "key": "pluto/clip/69e006282237f29176c3e80f_5fba328c-a623-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69e006282237f29176c3e80f_5fba328c-a623-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69e006282237f29176c3e80f_5fba328c-a623-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69e006282237f29176c3e80f_5fba328c-a623-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69e006282237f29176c3e80f_5fba328c-a623-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69e006282237f29176c3e80f_5fba328c-a623-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69e006282237f29176c3e80f_5fba328c-a623-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69e006282237f29176c3e80f_5fba328c-a623-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69e006282237f29176c3e80f_5fba328c-a623-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69e006282237f29176c3e80f_5fba328c-a623-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69e006282237f29176c3e80f_5fba328c-a623-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69e006282237f29176c3e80f_5fba328c-a623-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69e006282237f29176c3e80f_5fba328c-a623-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/69e006282237f29176c3e80f_5fba328c-a623-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      }
+    ],
+    "runCount": 14
+  },
+  {
+    "title": "Happy as a Cat",
+    "expectedSeconds": 3600,
+    "total": 3132.934,
+    "segments": 631,
+    "firstPattern": "other",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "Total_Content_Digital/clip",
+        "s": 3122.934
+      }
+    ],
+    "advertSeconds": 10,
+    "keptSeconds": 3122.934,
+    "runs": [
+      {
+        "key": "Total_Content_Digital/clip/clip",
+        "seconds": 3122.934,
+        "programme": false,
+        "advert": false
+      },
+      {
+        "key": "pluto_tv_o_o/clip/clip",
+        "seconds": 10,
+        "programme": false,
+        "advert": true
+      }
+    ],
+    "runCount": 2
+  },
+  {
+    "title": "Yowamushi Pedal: The Movie",
+    "expectedSeconds": 6300,
+    "total": 5413.201,
+    "segments": 1088,
+    "firstPattern": "other",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "Digital_Media_Rights/clip",
+        "s": 5403.201
+      }
+    ],
+    "advertSeconds": 10,
+    "keptSeconds": 5403.201,
+    "runs": [
+      {
+        "key": "Digital_Media_Rights/clip/clip",
+        "seconds": 5403.201,
+        "programme": false,
+        "advert": false
+      },
+      {
+        "key": "pluto_tv_o_o/clip/clip",
+        "seconds": 10,
+        "programme": false,
+        "advert": true
+      }
+    ],
+    "runCount": 2
+  },
+  {
+    "title": "Yours, Mine and Ours",
+    "expectedSeconds": 9000,
+    "total": 6685.109,
+    "segments": 1345,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 6675.109
+      }
+    ],
+    "advertSeconds": 10,
+    "keptSeconds": 6675.109,
+    "runs": [
+      {
+        "key": "pluto/clip/5fff249fac600d00143b0025_0183b75c-86bb-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fff249fac600d00143b0025_0183b75c-86bb-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fff249fac600d00143b0025_0183b75c-86bb-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fff249fac600d00143b0025_0183b75c-86bb-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fff249fac600d00143b0025_0183b75c-86bb-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fff249fac600d00143b0025_0183b75c-86bb-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fff249fac600d00143b0025_0183b75c-86bb-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fff249fac600d00143b0025_0183b75c-86bb-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fff249fac600d00143b0025_0183b75c-86bb-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fff249fac600d00143b0025_0183b75c-86bb-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fff249fac600d00143b0025_0183b75c-86bb-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fff249fac600d00143b0025_0183b75c-86bb-",
+        "seconds": 5.01,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fff249fac600d00143b0025_0183b75c-86bb-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/5fff249fac600d00143b0025_0183b75c-86bb-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      }
+    ],
+    "runCount": 14
+  },
+  {
+    "title": "Jack Hammer",
+    "expectedSeconds": 7200,
+    "total": 5730.767,
+    "segments": 1151,
+    "firstPattern": "other",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "gravitas/clip",
+        "s": 5730.767
+      }
+    ],
+    "advertSeconds": 0,
+    "keptSeconds": 5730.767,
+    "runs": [
+      {
+        "key": "gravitas/clip/clip",
+        "seconds": 5730.767,
+        "programme": false,
+        "advert": false
+      }
+    ],
+    "runCount": 1
+  },
+  {
+    "title": "Down to Earth",
+    "expectedSeconds": 7200,
+    "total": 5248.364,
+    "segments": 1054,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 5243.364
+      }
+    ],
+    "advertSeconds": 5,
+    "keptSeconds": 5243.364,
+    "runs": [
+      {
+        "key": "pluto/clip/5cfe9c16f9b1a1d56c7b58bb_downtoearth",
+        "seconds": 5243.364,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto_tv_o_o/clip/clip",
+        "seconds": 5,
+        "programme": false,
+        "advert": true
+      }
+    ],
+    "runCount": 2
+  },
+  {
+    "title": "Clerks",
+    "expectedSeconds": 7200,
+    "total": 5516.243,
+    "segments": 1108,
+    "firstPattern": "clip",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "pluto/clip",
+        "s": 5506.243
+      }
+    ],
+    "advertSeconds": 10,
+    "keptSeconds": 5506.243,
+    "runs": [
+      {
+        "key": "pluto/clip/615795d13eeb6a001315b925_5bc0da86-f053-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/615795d13eeb6a001315b925_5bc0da86-f053-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/615795d13eeb6a001315b925_5bc0da86-f053-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/615795d13eeb6a001315b925_5bc0da86-f053-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/615795d13eeb6a001315b925_5bc0da86-f053-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/615795d13eeb6a001315b925_5bc0da86-f053-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/615795d13eeb6a001315b925_5bc0da86-f053-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/615795d13eeb6a001315b925_5bc0da86-f053-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/615795d13eeb6a001315b925_5bc0da86-f053-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/615795d13eeb6a001315b925_5bc0da86-f053-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/615795d13eeb6a001315b925_5bc0da86-f053-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/615795d13eeb6a001315b925_5bc0da86-f053-",
+        "seconds": 5.009,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/615795d13eeb6a001315b925_5bc0da86-f053-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      },
+      {
+        "key": "pluto/clip/615795d13eeb6a001315b925_5bc0da86-f053-",
+        "seconds": 5,
+        "programme": true,
+        "advert": false
+      }
+    ],
+    "runCount": 14
+  },
+  {
+    "title": "MST3K: Master Ninja II",
+    "expectedSeconds": 7200,
+    "total": 5862.568,
+    "segments": 1179,
+    "firstPattern": "other",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "Shout_Factory_TV/clip",
+        "s": 5852.568
+      }
+    ],
+    "advertSeconds": 10,
+    "keptSeconds": 5852.568,
+    "runs": [
+      {
+        "key": "Shout_Factory_TV/clip/clip",
+        "seconds": 5852.568,
+        "programme": false,
+        "advert": false
+      },
+      {
+        "key": "pluto_tv_o_o/clip/clip",
+        "seconds": 10,
+        "programme": false,
+        "advert": true
+      }
+    ],
+    "runCount": 2
+  },
+  {
+    "title": "Giant From The Unknown",
+    "expectedSeconds": 5400,
+    "total": 4105.768,
+    "segments": 824,
+    "firstPattern": "other",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "RiffTrax/clip",
+        "s": 4100.768
+      }
+    ],
+    "advertSeconds": 5,
+    "keptSeconds": 4100.768,
+    "runs": [
+      {
+        "key": "RiffTrax/clip/clip",
+        "seconds": 4100.768,
+        "programme": false,
+        "advert": false
+      },
+      {
+        "key": "pluto_tv_o_o/clip/clip",
+        "seconds": 5,
+        "programme": false,
+        "advert": true
+      }
+    ],
+    "runCount": 2
+  },
+  {
+    "title": "El aviador",
+    "expectedSeconds": 13500,
+    "total": 10210.8,
+    "segments": 2053,
+    "firstPattern": "other",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "Miramax/clip",
+        "s": 10210.8
+      }
+    ],
+    "advertSeconds": 0,
+    "keptSeconds": 10210.8,
+    "runs": [
+      {
+        "key": "Miramax/clip/clip",
+        "seconds": 10210.8,
+        "programme": false,
+        "advert": false
+      }
+    ],
+    "runCount": 1
+  },
+  {
+    "title": "Plantados",
+    "expectedSeconds": 9000,
+    "total": 7137.968,
+    "segments": 1434,
+    "firstPattern": "other",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "Spanglish/clip",
+        "s": 7127.968
+      }
+    ],
+    "advertSeconds": 10,
+    "keptSeconds": 7127.968,
+    "runs": [
+      {
+        "key": "Spanglish/clip/clip",
+        "seconds": 7127.968,
+        "programme": false,
+        "advert": false
+      },
+      {
+        "key": "pluto_tv_o_o/clip/clip",
+        "seconds": 10,
+        "programme": false,
+        "advert": true
+      }
+    ],
+    "runCount": 2
   }
 ]
