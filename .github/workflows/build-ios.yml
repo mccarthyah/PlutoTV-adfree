@@ -151,7 +151,7 @@ jobs:
           file "$APP/DwarfBox"
           lipo -archs "$APP/DwarfBox"
 
-          lipo -verify_arch arm64 "$APP/DwarfBox"
+          lipo "$APP/DwarfBox" -verify_arch arm64
 
           /usr/libexec/PlistBuddy \
             -c "Print CFBundleIdentifier" \
