@@ -4,7 +4,12 @@ name: Probe Pluto playlists
 # commits the results to probe-results.json on this branch. Remove with the probe script.
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - arena/da87aa82-plutotv-adfree
+    paths:
+      - 'probe/**'
+      - '.github/workflows/probe-pluto.yml'
 
 permissions:
   contents: write
