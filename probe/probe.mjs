@@ -152,7 +152,7 @@ async function probeTitle(label, session, title, episodeId, expectedSeconds) {
       parts: film.parts.map(p => ({start: round(p.start), streamStart: round(p.streamStart), seconds: round(p.seconds)})),
       removed: Object.fromEntries(Object.entries(film.removed).map(([k, v]) => [k.slice(0, 80), round(v)]))};
     note(`[${label}] ${title}: OK film ${Math.round(film.seconds)}s ads removed ${Math.round(film.adSeconds)}s in ${film.parts.length} parts`);
-    if (film.adSeconds < 1) {
+    if (film.adSeconds > 20) {
       try { rec.diag = await diagnose(uri); } catch (e2) { rec.diagError = String(e2.message || e2); }
     }
   } catch (e) {
@@ -202,29 +202,38 @@ async function searchAndProbe(label, session, results, {limitSpider = 2} = {}) {
 
 async function main() {
   const results = [];
-  // The app's own settings: serverSideAds=true, region from the viewer's IP.
   const appUS = await bootSession({serverSideAds: true});
-  const usTrue = await searchAndProbe('US-ssaTrue', appUS, results);
-  // A few US samples under the app's settings (ad fill may vary per request).
-  const sampleMovies = usTrue.items.filter(x => stitchedId(x) && x.type === 'movie').filter((x, i) => i % 800 === 0).slice(0, 3);
-  for (const x of sampleMovies) results.push(await probeTitle('US-ssaTrue', appUS, 'Sample: ' + x.name, stitchedId(x), Number(x.duration || 0) / 1000));
-  // serverSideAds=false: Pluto inserts its own breaks into the playlist.
   const house = await bootSession({serverSideAds: false});
-  results.push({label: 'US-ssaFalse', region: house.region, countryCode: house.countryCode, serverSideAds: false});
-  const madea = usTrue.items.find(x => /madea's big happy family/i.test(x.name || ''));
-  if (madea) results.push(await probeTitle('US-ssaFalse', house, madea.name, stitchedId(madea), Number(madea.duration || 0) / 1000));
-  try {
-    const tng = await seriesEpisode(house, '5f07a6b7c631ea001a719220', 1, 3);
-    if (tng?.e) results.push(await probeTitle('US-ssaFalse', house, 'Star Trek TNG ' + (tng.e.name || ''), stitchedId(tng.e), Number(tng.e.duration || 0) / 1000));
-  } catch (e) { note('TNG lookup failed: ' + e.message); }
-  for (const x of sampleMovies.slice(0, 2)) results.push(await probeTitle('US-ssaFalse', house, 'Sample: ' + x.name, stitchedId(x), Number(x.duration || 0) / 1000));
-  // Try to get a Canadian catalogue (the reporter's titles live there).
-  try {
-    const ca = await bootSession({serverSideAds: true, country: 'CA'});
-    await searchAndProbe('CA-ssaTrue', ca, results);
-    const caHouse = await bootSession({serverSideAds: false, country: 'CA'});
-    await searchAndProbe('CA-ssaFalse', caHouse, results);
-  } catch (e) { note('CA attempt failed: ' + e.message); }
+  results.push({label: 'sessions', usTrueRegion: appUS.region, usFalseRegion: house.region});
+  const items = await catalogueItems(appUS);
+  note('Catalogue items ' + items.length);
+  results.push({label: 'catalogue', spiderFound: items.filter(x => /spider-man/i.test(x.name || '')).map(x => x.name),
+    southParkFound: items.filter(x => /south park/i.test(x.name || '')).map(x => x.name)});
+
+  // The episode whose playlist had a real 135s break when recorded earlier.
+  results.push(await probeTitle('ep60d9ed29 ssaFalse', house, 'Episode 60d9ed29e474d5001abd5b44', '60d9ed29e474d5001abd5b44', 0));
+  results.push(await probeTitle('ep60d9ed29 ssaTrue', appUS, 'Episode 60d9ed29e474d5001abd5b44', '60d9ed29e474d5001abd5b44', 0));
+
+  // A spread of catalogue movies in both modes.
+  const movies = items.filter(x => stitchedId(x) && x.type === 'movie');
+  const picks = [0, 137, 401, 900, 1500, 2300, 3200, 4300].map(i => movies[i]).filter(Boolean);
+  for (const x of picks) {
+    results.push(await probeTitle('movie ssaFalse', house, x.name, stitchedId(x), Number(x.duration || 0) / 1000));
+  }
+  for (const x of picks.slice(0, 4)) {
+    results.push(await probeTitle('movie ssaTrue', appUS, x.name, stitchedId(x), Number(x.duration || 0) / 1000));
+  }
+  // A few series episodes in both modes.
+  const seriesIds = [...new Set(items.filter(x => x.seriesID && (x.type === 'series' || (x.seasonsNumbers || []).length)).map(x => x.seriesID))].slice(0, 3);
+  for (const sid of seriesIds) {
+    try {
+      const ep = await seriesEpisode(house, sid, 1, 1);
+      if (ep?.e && stitchedId(ep.e)) {
+        results.push(await probeTitle('series ssaFalse', house, 'Series ' + sid.slice(0, 8) + ' ' + (ep.e.name || ''), stitchedId(ep.e), Number(ep.e.duration || 0) / 1000));
+        results.push(await probeTitle('series ssaTrue', appUS, 'Series ' + sid.slice(0, 8) + ' ' + (ep.e.name || ''), stitchedId(ep.e), Number(ep.e.duration || 0) / 1000));
+      }
+    } catch (e) { note('series probe failed: ' + e.message); }
+  }
 
   const {writeFileSync} = await import('node:fs');
   writeFileSync('probe-results.json', JSON.stringify(results, null, 2) + '\n');
