@@ -4,18 +4,6 @@ run-name: DwarfBox iOS - ${{ github.ref_name }} - ${{ github.sha }}
 
 on:
   workflow_dispatch:
-    inputs:
-      runner:
-        description: macOS build runner
-        required: true
-        default: macos-26-intel
-        type: choice
-        options:
-          - macos-26
-          - macos-26-intel
-          - macos-15
-          - macos-15-intel
-          - macos-latest
 
   push:
     branches:
@@ -35,7 +23,7 @@ concurrency:
 
 jobs:
   build-ios:
-    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
+    runs-on: macos-26-intel
     timeout-minutes: 45
 
     steps:
