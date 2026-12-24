@@ -24,6 +24,7 @@ Status definitions:
 | Favourites | Review | Planned |
 | Continue watching | Review | Planned |
 | HLS playback | Build | Planned |
+| Ad-free films and episodes | Build | Build |
 | Seeking | Build | Planned |
 | Quality selection | Build | Planned |
 | Subtitles | Review | Planned |

@@ -137,6 +137,24 @@ test('subtitles after a break move to film time', async () => {
   assert.doesNotMatch(asked[0], /#/);
 });
 
+test('subtitles inside the master, for iOS', async () => {
+  const {film: f} = await open(playlist(ONE, BREAK, TWO));
+  const hosted = {};
+  const serve = text => { const uri = `asset://dwarfbox/${Object.keys(hosted).length}.m3u8`; hosted[uri] = text; return uri; };
+  const uri = publishFilm(f, {quality: 'Auto', serve, withSubtitles: true});
+  const master = parseMaster(hosted[uri], uri);
+  assert.equal(master.variants.length, 2);
+  assert.equal(master.variants[0].attrs.SUBTITLES, 'subs');
+  assert.equal(master.subtitles.length, 1);
+  for (const t of [...master.variants, ...master.audio, ...master.subtitles]) {
+    assert.equal(parseMedia(hosted[t.uri], t.uri).segments.length, 220);
+    assert.equal(hosted[t.uri].match(/#EXT-X-DISCONTINUITY/g).length, 1);
+  }
+  const plain = MASTER.replace(/#EXT-X-MEDIA:TYPE=SUBTITLES.*\n/, '');
+  const {film: silent} = await open(playlist(ONE, BREAK, TWO), {master: plain});
+  assert.doesNotMatch(hosted[publishFilm(silent, {quality: '720', serve, withSubtitles: true})], /SUBTITLES/);
+});
+
 test('addresses', () => {
   assert.equal(resolveUrl(AT, 'a/b.m3u8?jwt=t'), 'https://stitcher.example/v2/stitch/hls/episode/x/a/b.m3u8?jwt=t');
   assert.equal(resolveUrl(AT, '../y/b.ts'), 'https://stitcher.example/v2/stitch/hls/episode/y/b.ts');

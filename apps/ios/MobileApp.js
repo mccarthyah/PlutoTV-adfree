@@ -41,6 +41,10 @@ import {
   liveSource, vodSource, probeManifest
 } from '../../packages/core/services/session';
 
+import {openFilm} from '../../packages/core/services/film';
+import {toFilmTime, toStreamTime} from '../../packages/core/services/adfree';
+import {publishToPlayer} from './film';
+
 const tabs = [
   'Home', 'Live', 'Movies',
   'Series', 'Search', 'Library'
@@ -64,10 +68,13 @@ function Button({title, onPress, active}) {
   );
 }
 
+// resume, and the positions given to save and retry, are in film time: they leave the ads out.
 function Player({item, resume, save, close, retry}) {
   const video = useRef(null);
-  const position = useRef(resume);
-  const last = useRef(resume);
+  const withAds = item.film && !item.adFree;
+  const start = withAds ? toStreamTime(item.film.parts, resume) : resume;
+  const position = useRef(start);
+  const last = useRef(start);
   const loaded = useRef(false);
   const ended = useRef(false);
   const started = useRef(Date.now());
@@ -105,6 +112,12 @@ function Player({item, resume, save, close, retry}) {
     item.manifestStatus || 'Preparing playback'
   );
 
+  function filmPosition() {
+    return withAds
+      ? toFilmTime(item.film.parts, position.current)
+      : position.current;
+  }
+
   function safeError(e) {
     return String(e || 'Unknown playback error')
       .replace(/https?:[^\s"<>]+/gi, '[stream URL redacted]')
@@ -119,6 +132,10 @@ function Player({item, resume, save, close, retry}) {
               'Engine: AVPlayer',
               'Format: ' + item.streamFormat,
               'Manifest: ' + item.manifestStatus,
+              ...(item.adStatus ? ['Ads: ' + item.adStatus] : []),
+              ...(item.film ? ['Ads found: ' + (Object.entries(item.film.removed)
+                .map(([name, seconds]) => name + ' ' + Math.round(seconds) + ' s')
+                .slice(0, 12).join(', ') || 'None')] : []),
               'State: ' + (error ? 'Error' :
                 buffering ? 'Buffering' :
                 loaded.current ? 'Loaded' : 'Opening'),
@@ -151,7 +168,7 @@ function Player({item, resume, save, close, retry}) {
       loaded.current &&
       !ended.current
     ) {
-      save(item.id, position.current);
+      save(item.id, filmPosition());
     }
   }
 
@@ -209,11 +226,11 @@ function Player({item, resume, save, close, retry}) {
           );
 
           if (
-            resume > 0 &&
+            start > 0 &&
             item.type !== 'live' &&
-            resume < e.duration
+            start < e.duration
           ) {
-            video.current?.seek(resume);
+            video.current?.seek(start);
           }
         }}
         onProgress={e => {
@@ -253,14 +270,23 @@ function Player({item, resume, save, close, retry}) {
         onError={e => {
           setBuffering(false);
           const err = e?.error || {};
-          record('Native playback error');
-          setError(safeError([
+          const reason = safeError([
             err.errorDomain,
             err.errorCode,
             err.errorString,
             err.localizedDescription,
             err.localizedFailureReason
-          ].filter(Boolean).join(' · ')));
+          ].filter(Boolean).join(' · '));
+          record('Native playback error: ' + reason);
+          setError(reason);
+
+          if (item.adFree) {
+            persist();
+            saveReport(report()).catch(() => {});
+            // After it has played for a while, a failure may just mean stale addresses, and retry
+            // gets fresh ones. Before that, the ad-free film does not play here at all.
+            retry(filmPosition(), position.current > start + 5 ? '' : reason);
+          }
         }}
       />
 
@@ -284,12 +310,15 @@ function Player({item, resume, save, close, retry}) {
 
       <Text style={s.muted}>{diagnostics}</Text>
 
+      {!!item.adStatus &&
+        <Text style={s.muted}>{item.adStatus}</Text>}
+
       {!!error && (
         <>
           <Text selectable style={s.error}>{error}</Text>
           <Button title="Retry playback" onPress={() => {
             persist();
-            retry(position.current);
+            retry(filmPosition());
           }}/>
           <Button title="Restart playback" onPress={() => {
             retry(0);
@@ -459,7 +488,9 @@ function Mobile() {
     }
   }
 
-  async function play(item, pos = 0, force = false) {
+  // Films play without their ads. If that cannot be done, or adFreeError says that it has just
+  // failed, they play as the provider sends them.
+  async function play(item, pos = 0, force = false, adFreeError = '') {
     const id = ++playRequest.current;
     setOpening(true);
     setMessage('Preparing playback...');
@@ -474,6 +505,9 @@ function Mobile() {
       let uri;
       let streamFormat;
       let manifestStatus = '';
+      let film = null;
+      let adFree = false;
+      let adStatus = '';
 
       if (item.type === 'live') {
         setMessage('Initializing live session...');
@@ -511,6 +545,21 @@ function Mobile() {
         }
       }
 
+      if (/\/stitch\/hls\/episode\//i.test(uri)) {
+        setMessage('Removing ads...');
+        try {
+          film = await openFilm(uri, item.expectedSeconds);
+          if (adFreeError) throw new Error(adFreeError);
+          if (id !== playRequest.current) return;
+          uri = await publishToPlayer(film);
+          adFree = true;
+          adStatus = 'Ad-free · ' + Math.round(film.adSeconds) + ' seconds of ads removed';
+        } catch (e) {
+          adStatus = 'Playing with ads · ' + String(e.message || e)
+            .replace(/https?:[^\s"<>]+/gi, '[redacted]');
+        }
+      }
+
       if (id !== playRequest.current) return;
 
       setResume(item.type === 'live' ? 0 : pos);
@@ -519,7 +568,10 @@ function Mobile() {
         ...item,
         uri,
         streamFormat,
-        manifestStatus
+        manifestStatus,
+        film,
+        adFree,
+        adStatus
       });
 
       setLibrary(v => ({
@@ -558,10 +610,10 @@ function Mobile() {
           setOpening(false);
           setPlaying(null);
         }}
-        retry={pos => {
+        retry={(pos, adFreeError) => {
           const original = playing;
           setPlaying(null);
-          play(original, pos, true);
+          play(original, pos, true, adFreeError);
         }}
       />
     );
