@@ -117,6 +117,13 @@ test('refuses rather than guesses', async () => {
   await assert.rejects(open(playlist(ONE).replace('#EXT-X-ENDLIST', '')), /not a complete film/);
 });
 
+test('a short film is measured against its own runtime, not its broadcast slot', async () => {
+  // Catalogue duration is the slot (film + ads, rounded up); callers pass the film runtime as expectedSeconds.
+  await assert.rejects(open(playlist(ONE, BREAK), {expectedSeconds: 2700}), /Only 9 of 45 min/);
+  const {film: f} = await open(playlist(ONE, BREAK), {expectedSeconds: 528});
+  near(f.seconds, 528.267, 0.01);
+});
+
 test('subtitles after a break move to film time', async () => {
   const vtt = part => run(part === '0-528279' ? 106 : 114, part === '0-528279' ? 3.267 : 3.7, i =>
     [`${HOST}/${CLIP}/${part}/en-cc/${String(i).padStart(5, '0')}.vtt`]);
