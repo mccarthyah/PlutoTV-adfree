@@ -5,7 +5,7 @@ import React, {
 import {
   View, Text, Pressable, TextInput,
   FlatList, Image, StyleSheet,
-  ActivityIndicator, StatusBar, ScrollView
+  ActivityIndicator, StatusBar, ScrollView, Share
 } from 'react-native';
 
 import {
@@ -13,6 +13,8 @@ import {
 } from 'react-native-safe-area-context';
 
 import Video from 'react-native-video';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import buildInfo from './buildInfo.json';
 
 import {
   getCatalogue, flattenCatalogue
@@ -68,7 +70,18 @@ function Player({item, resume, save, close, retry}) {
   const loaded = useRef(false);
   const ended = useRef(false);
   const started = useRef(Date.now());
-  const bufferStarted = useRef(Date.now());
+  const bufferStarted = useRef(0);
+  const events = useRef([]);
+  const [bitrate, setBitrate] = useState(null);
+  const [quality, setQuality] = useState(0);
+  const [audioTracks, setAudioTracks] = useState([]);
+  const [textTracks, setTextTracks] = useState([]);
+  const [audioSelection, setAudioSelection] = useState({type: 'system'});
+  const [textSelection, setTextSelection] = useState({type: 'system'});
+  const [showSettings, setShowSettings] = useState(false);
+  function record(name) {
+    events.current = [...events.current, new Date().toISOString() + ' | ' + Math.round(position.current || 0) + 's | ' + name].slice(-100);
+  }
   const [showReport, setShowReport] = useState(false);
   const [stats, setStats] = useState({
     startup: 0,
@@ -95,6 +108,41 @@ function Player({item, resume, save, close, retry}) {
       .replace(/Bearer\s+[^\s]+/gi, '[redacted]');
   }
 
+  function report() { return [
+              'DwarfBox iOS ' + buildInfo.version,
+      'Commit: ' + buildInfo.commit,
+      'Build: ' + buildInfo.build,
+      'Title: ' + item.title,
+              'Engine: AVPlayer',
+              'Format: ' + item.streamFormat,
+              'Manifest: ' + item.manifestStatus,
+              'State: ' + (error ? 'Error' :
+                buffering ? 'Buffering' :
+                loaded.current ? 'Loaded' : 'Opening'),
+              'Load time: ' + stats.startup + ' ms',
+              'Catalogue duration: ' +
+                (item.expectedSeconds || 0) + ' s',
+              'Player duration: ' + stats.duration.toFixed(1) + ' s',
+              'Position: ' + stats.position.toFixed(1) + ' s',
+              'Buffered endpoint: ' + stats.buffered.toFixed(1) + ' s',
+              'Seekable: ' + stats.seekable.toFixed(1) + ' s',
+              'Initial resolution: ' + stats.width + ' x ' + stats.height,
+              'Buffer events: ' + stats.buffers,
+              'Buffer time: ' + stats.bufferMs + ' ms',
+              'Audio tracks: ' + stats.audio,
+              'Subtitle tracks: ' + stats.subtitles,
+              'Reported bandwidth: ' + (bitrate === null ? 'Unavailable' : Math.round(bitrate / 1000) + ' kbps'),
+      'Bitrate limit: ' + (quality || 'Auto'),
+      'Error: ' + (error || 'None'),
+      '', 'PLAYBACK EVENTS', ...events.current
+            ].join('\n'); }
+  async function exportReport() {
+    try {
+      const message = report();
+      await AsyncStorage.setItem('@dwarfbox/last-playback-report', message);
+      await Share.share({message});
+    } catch (_) { setDiagnostics('Unable to export report'); }
+  }
   function persist() {
     if (
       item.type !== 'live' &&
@@ -109,12 +157,14 @@ function Player({item, resume, save, close, retry}) {
     <SafeAreaView style={s.root}>
       <StatusBar hidden />
 
-      <Button title="Back" onPress={() => {
-        persist();
-        close();
-      }}/>
-
-      <Text style={s.heading}>{item.title}</Text>
+      <View style={{flexDirection:'row', alignItems:'center', gap:8}}>
+        <Button title="Back" onPress={() => {
+          persist();
+          AsyncStorage.setItem('@dwarfbox/last-playback-report', report()).catch(() => {});
+          close();
+        }}/>
+        <Text style={[s.heading,{flex:1}]} numberOfLines={2}>{item.title}</Text>
+      </View>
 
       <Video
         ref={video}
@@ -125,9 +175,19 @@ function Player({item, resume, save, close, retry}) {
         }}
         style={{flex: 1}}
         controls
+        maxBitRate={quality}
+        selectedAudioTrack={audioSelection}
+        selectedTextTrack={textSelection}
+        reportBandwidth
+        onBandwidthUpdate={e => {
+          if (Number.isFinite(e.bitrate)) setBitrate(e.bitrate);
+        }}
         resizeMode="contain"
         onLoad={e => {
           loaded.current = true;
+          record('Media loaded');
+          setAudioTracks(e.audioTracks || []);
+          setTextTracks(e.textTracks || []);
           setBuffering(false);
           bufferStarted.current = 0;
 
@@ -172,19 +232,23 @@ function Player({item, resume, save, close, retry}) {
         }}
         onEnd={() => {
           ended.current = true;
+          record('Playback ended');
           if (item.type !== 'live') save(item.id, 0);
         }}
-        onLoadStart={() => setBuffering(true)}
+        onLoadStart={() => { record('Load started'); setBuffering(true); }}
         onBuffer={e => {
           setBuffering(e.isBuffering);
 
+          if (!loaded.current) return;
           if (e.isBuffering && !bufferStarted.current) {
+            record('Buffer started');
             bufferStarted.current = Date.now();
             setStats(v => ({
               ...v, buffers: v.buffers + 1
             }));
           } else if (!e.isBuffering && bufferStarted.current) {
             const elapsed = Date.now() - bufferStarted.current;
+            record('Buffer ended: ' + elapsed + ' ms');
             bufferStarted.current = 0;
             setStats(v => ({
               ...v, bufferMs: v.bufferMs + elapsed
@@ -194,6 +258,7 @@ function Player({item, resume, save, close, retry}) {
         onError={e => {
           setBuffering(false);
           const err = e?.error || {};
+          record('Native playback error');
           setError(safeError([
             err.errorDomain,
             err.errorCode,
@@ -204,10 +269,19 @@ function Player({item, resume, save, close, retry}) {
         }}
       />
 
-      <Button
-        title="Full screen"
-        onPress={() => video.current?.presentFullscreenPlayer()}
-      />
+      <View style={s.row}>
+        <Button title="Full screen" onPress={() => video.current?.presentFullscreenPlayer()}/>
+        <Button title="Settings" onPress={() => {setShowSettings(v => !v); setShowReport(false);}}/>
+        <Button title="Diagnostics" onPress={() => {setShowReport(v => !v); setShowSettings(false);}}/>
+      </View>
+      {showSettings && <ScrollView style={{maxHeight:180}}>
+        <Text style={s.muted}>Maximum bitrate</Text>
+        <View style={s.row}>{[['Auto',0],['1 Mbps',1000000],['3 Mbps',3000000],['6 Mbps',6000000]].map(([label,value]) => <Button key={label} title={label} active={quality===value} onPress={() => setQuality(value)}/>)}</View>
+        <Text style={s.muted}>Audio</Text>
+        <View style={s.row}><Button title="Automatic" onPress={() => setAudioSelection({type:'system'})}/>{audioTracks.map((t,i) => <Button key={i} title={t.title || t.language || 'Track '+(i+1)} onPress={() => setAudioSelection({type:'index',value:t.index ?? i})}/>)}</View>
+        <Text style={s.muted}>Subtitles</Text>
+        <View style={s.row}><Button title="Automatic" onPress={() => setTextSelection({type:'system'})}/><Button title="Off" onPress={() => setTextSelection({type:'disabled'})}/>{textTracks.map((t,i) => <Button key={i} title={t.title || t.language || 'Track '+(i+1)} onPress={() => setTextSelection({type:'index',value:t.index ?? i})}/>)}</View>
+      </ScrollView>}
 
       {buffering && !error && (
         <ActivityIndicator color="#65baff"/>
@@ -228,36 +302,11 @@ function Player({item, resume, save, close, retry}) {
         </>
       )}
 
-      <Button
-        title={showReport ? "Hide diagnostics" : "Playback diagnostics"}
-        onPress={() => setShowReport(v => !v)}
-      />
-
       {showReport && (
         <ScrollView style={{maxHeight: 220}}>
+          <Button title="Share / Save report" onPress={exportReport}/>
           <Text selectable style={s.muted}>
-            {[
-              'DwarfBox iOS v0.1.2',
-              'Engine: AVPlayer',
-              'Format: ' + item.streamFormat,
-              'Manifest: ' + item.manifestStatus,
-              'State: ' + (error ? 'Error' :
-                buffering ? 'Buffering' :
-                loaded.current ? 'Loaded' : 'Opening'),
-              'Load time: ' + stats.startup + ' ms',
-              'Catalogue duration: ' +
-                (item.expectedSeconds || 0) + ' s',
-              'Player duration: ' + stats.duration.toFixed(1) + ' s',
-              'Position: ' + stats.position.toFixed(1) + ' s',
-              'Buffered: ' + stats.buffered.toFixed(1) + ' s',
-              'Seekable: ' + stats.seekable.toFixed(1) + ' s',
-              'Resolution: ' + stats.width + ' x ' + stats.height,
-              'Buffer events: ' + stats.buffers,
-              'Buffer time: ' + stats.bufferMs + ' ms',
-              'Audio tracks: ' + stats.audio,
-              'Subtitle tracks: ' + stats.subtitles,
-              'Error: ' + (error || 'None')
-            ].join('\\n')}
+            {report()}
           </Text>
         </ScrollView>
       )}
@@ -599,6 +648,7 @@ function Mobile() {
         />
       </View>
 
+      <Text style={{color:"#888",fontSize:10,textAlign:"center"}}>{buildInfo.version} · {buildInfo.commit} · Build {buildInfo.build}</Text>
       {(!ready || busy || opening) &&
         <ActivityIndicator color="#65baff"/>}
 

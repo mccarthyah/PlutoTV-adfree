@@ -36,7 +36,7 @@ concurrency:
 jobs:
   build-ios:
     runs-on: ${{ inputs.runner || 'macos-26' }}
-    timeout-minutes: 90
+    timeout-minutes: 45
 
     steps:
       - name: Checkout repository
@@ -99,6 +99,11 @@ jobs:
         working-directory: apps/ios
         run: npm ci
 
+      - name: Generate build identification
+        if: steps.source.outputs.available == 'true'
+        run: |
+          python3 -c 'import json,os; print(json.dumps({"version":"0.1.3","commit":os.environ["GITHUB_SHA"][:7],"build":os.environ["GITHUB_RUN_NUMBER"]}))' > apps/ios/buildInfo.json
+
       - name: Validate production JavaScript bundle
         if: steps.source.outputs.available == 'true'
         working-directory: apps/ios
@@ -112,10 +117,29 @@ jobs:
             --bundle-output "$RUNNER_TEMP/metro/main.jsbundle" \
             --assets-dest "$RUNNER_TEMP/metro/assets"
 
+      - name: Restore CocoaPods download cache
+        if: steps.source.outputs.available == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: pods-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/ios/package-lock.json', 'apps/ios/ios/Podfile', 'apps/ios/ios/Podfile.lock') }}
+
       - name: Install CocoaPods
         if: steps.source.outputs.available == 'true'
+        timeout-minutes: 15
         working-directory: apps/ios/ios
-        run: pod install
+        shell: bash
+        run: |
+          set -o pipefail
+          pod install --verbose 2>&1 | tee "$RUNNER_TEMP/cocoapods.log"
+
+      - name: Preserve resolved Podfile
+        if: steps.source.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: DwarfBox-Podfile-lock
+          path: apps/ios/ios/Podfile.lock
+          retention-days: 30
 
       - name: Compile unsigned ARM64 application
         if: steps.source.outputs.available == 'true'
@@ -131,6 +155,7 @@ jobs:
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/DwarfBoxBuild" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             ARCHS=arm64 \
             ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO \
@@ -147,6 +172,9 @@ jobs:
           test -d "$APP"
           test -f "$APP/Info.plist"
           test -f "$APP/DwarfBox"
+          test -f "$APP/Assets.car"
+          /usr/libexec/PlistBuddy -c "Print CFBundleIcons" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Info.plist"
 
           file "$APP/DwarfBox"
           lipo -archs "$APP/DwarfBox"
@@ -213,6 +241,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: DwarfBox-iOS-build-logs
-          path: ${{ runner.temp }}/xcodebuild.log
+          path: |
+            ${{ runner.temp }}/xcodebuild.log
+            ${{ runner.temp }}/cocoapods.log
           retention-days: 14
           if-no-files-found: ignore
