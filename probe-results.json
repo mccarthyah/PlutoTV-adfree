@@ -1,0 +1,431 @@
+[
+  {
+    "label": "ink-items",
+    "items": [
+      {
+        "name": "Ink Master",
+        "type": "series",
+        "id": "6074cac1f6870e001a5c8f68",
+        "slot": 0,
+        "orig": 0,
+        "stitchedId": null
+      },
+      {
+        "name": "Ink Master",
+        "type": "series",
+        "id": "6074cac1f6870e001a5c8f68",
+        "slot": 0,
+        "orig": 0,
+        "stitchedId": null
+      },
+      {
+        "name": "Ink Master",
+        "type": "series",
+        "id": "6074cac1f6870e001a5c8f68",
+        "slot": 0,
+        "orig": 0,
+        "stitchedId": null
+      },
+      {
+        "name": "Ink Master",
+        "type": "series",
+        "id": "6074cac1f6870e001a5c8f68",
+        "slot": 0,
+        "orig": 0,
+        "stitchedId": null
+      }
+    ]
+  },
+  {
+    "label": "season-12",
+    "seasonCount": 1,
+    "episodes": [
+      {
+        "name": "The Ink Will Speak for Itself",
+        "number": 1,
+        "slot": 3600,
+        "orig": 2520,
+        "allotment": 3600,
+        "episodeId": "6090d6a80a2f8d001317083d"
+      },
+      {
+        "name": "Down to the Wire",
+        "number": 3,
+        "slot": 3600,
+        "orig": 2520,
+        "allotment": 3600,
+        "episodeId": "6090d6a20a2f8d001317051c"
+      },
+      {
+        "name": "The Hunter & the Hunted",
+        "number": 4,
+        "slot": 3600,
+        "orig": 2520,
+        "allotment": 3600,
+        "episodeId": "6090d6a20a2f8d0013170531"
+      },
+      {
+        "name": "The Art Stands Alone",
+        "number": 5,
+        "slot": 3600,
+        "orig": 2520,
+        "allotment": 3600,
+        "episodeId": "6090d6a70a2f8d0013170588"
+      },
+      {
+        "name": "Art of War",
+        "number": 6,
+        "slot": 3600,
+        "orig": 2520,
+        "allotment": 3600,
+        "episodeId": "6090d6a70a2f8d001317055a"
+      },
+      {
+        "name": "Sabotage",
+        "number": 7,
+        "slot": 3600,
+        "orig": 2505,
+        "allotment": 3600,
+        "episodeId": "6090d6a70a2f8d001317059d"
+      },
+      {
+        "name": "Pins & No Needles",
+        "number": 8,
+        "slot": 3600,
+        "orig": 2520,
+        "allotment": 3600,
+        "episodeId": "6090d6a80a2f8d001317086c"
+      },
+      {
+        "name": "By Accident or By Design",
+        "number": 10,
+        "slot": 3600,
+        "orig": 2520,
+        "allotment": 3600,
+        "episodeId": "6090d6a80a2f8d0013170881"
+      },
+      {
+        "name": "Roll of the Dice",
+        "number": 11,
+        "slot": 3600,
+        "orig": 2520,
+        "allotment": 3600,
+        "episodeId": "6090d6a80a2f8d00131706f7"
+      },
+      {
+        "name": "Put Your Ink Where Your Mouth Is",
+        "number": 12,
+        "slot": 3600,
+        "orig": 2520,
+        "allotment": 3600,
+        "episodeId": "6090d6a20a2f8d00131704bc"
+      },
+      {
+        "name": "Unfriendly Fire",
+        "number": 14,
+        "slot": 3600,
+        "orig": 2520,
+        "allotment": 3600,
+        "episodeId": "6090d6a70a2f8d001317056f"
+      }
+    ]
+  },
+  {
+    "kind": "episode",
+    "title": "Ink Master S12E1 The Ink Will Speak for Itself",
+    "cat": "Ink",
+    "episodeId": "6090d6a80a2f8d001317083d",
+    "expectedSeconds": 3600,
+    "total": 2515.877,
+    "segments": 505,
+    "firstPattern": "other",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "paramount_network/clip",
+        "s": 2505.877
+      }
+    ],
+    "advertSeconds": 10,
+    "keptSeconds": 2505.877,
+    "flags": []
+  },
+  {
+    "kind": "episode",
+    "title": "Ink Master S12E3 Down to the Wire",
+    "cat": "Ink",
+    "episodeId": "6090d6a20a2f8d001317051c",
+    "expectedSeconds": 3600,
+    "total": 2515.909,
+    "segments": 507,
+    "firstPattern": "other",
+    "familyCount": 1,
+    "topFamilies": [
+      {
+        "f": "paramount_network/clip",
+        "s": 2505.909
+      }
+    ],
+    "advertSeconds": 10,
+    "keptSeconds": 2505.909,
+    "flags": []
+  },
+  {
+    "label": "ink-slot",
+    "title": "Ink Master S12E1 The Ink Will Speak for Itself",
+    "episodeId": "6090d6a80a2f8d001317083d",
+    "expectedSeconds": 3600,
+    "outcome": "ok",
+    "film": {
+      "seconds": 2505.877,
+      "adSeconds": 10,
+      "parts": [
+        {
+          "start": 0,
+          "streamStart": 0,
+          "seconds": 314.743
+        },
+        {
+          "start": 314.743,
+          "streamStart": 314.743,
+          "seconds": 518.6
+        },
+        {
+          "start": 833.343,
+          "streamStart": 833.343,
+          "seconds": 484.8
+        },
+        {
+          "start": 1318.143,
+          "streamStart": 1318.143,
+          "seconds": 309.9
+        },
+        {
+          "start": 1628.043,
+          "streamStart": 1628.043,
+          "seconds": 324.867
+        },
+        {
+          "start": 1952.91,
+          "streamStart": 1952.91,
+          "seconds": 551.167
+        },
+        {
+          "start": 2504.077,
+          "streamStart": 2504.077,
+          "seconds": 1.8
+        }
+      ],
+      "removed": {
+        "pluto_tv_o_o/clip": 10
+      }
+    }
+  },
+  {
+    "label": "ink-orig",
+    "title": "Ink Master S12E1 The Ink Will Speak for Itself",
+    "episodeId": "6090d6a80a2f8d001317083d",
+    "expectedSeconds": 3600,
+    "outcome": "ok",
+    "film": {
+      "seconds": 2505.877,
+      "adSeconds": 10,
+      "parts": [
+        {
+          "start": 0,
+          "streamStart": 0,
+          "seconds": 314.743
+        },
+        {
+          "start": 314.743,
+          "streamStart": 314.743,
+          "seconds": 518.6
+        },
+        {
+          "start": 833.343,
+          "streamStart": 833.343,
+          "seconds": 484.8
+        },
+        {
+          "start": 1318.143,
+          "streamStart": 1318.143,
+          "seconds": 309.9
+        },
+        {
+          "start": 1628.043,
+          "streamStart": 1628.043,
+          "seconds": 324.867
+        },
+        {
+          "start": 1952.91,
+          "streamStart": 1952.91,
+          "seconds": 551.167
+        },
+        {
+          "start": 2504.077,
+          "streamStart": 2504.077,
+          "seconds": 1.8
+        }
+      ],
+      "removed": {
+        "pluto_tv_o_o/clip": 10
+      }
+    }
+  },
+  {
+    "label": "ink-diag",
+    "title": "Ink Master S12E1 The Ink Will Speak for Itself",
+    "diag": {
+      "master": {
+        "variants": 5,
+        "audio": 1,
+        "subtitles": 1
+      },
+      "variants": [
+        {
+          "bandwidth": 3321280,
+          "height": 720,
+          "segments": 505,
+          "seconds": 2515.877,
+          "ended": true,
+          "error": null
+        },
+        {
+          "bandwidth": 2294080,
+          "height": 576,
+          "segments": 505,
+          "seconds": 2515.877,
+          "ended": true,
+          "error": null
+        },
+        {
+          "bandwidth": 1577180,
+          "height": 576,
+          "segments": 505,
+          "seconds": 2515.877,
+          "ended": true,
+          "error": null
+        },
+        {
+          "bandwidth": 1042180,
+          "height": 576,
+          "segments": 505,
+          "seconds": 2515.877,
+          "ended": true,
+          "error": null
+        },
+        {
+          "bandwidth": 640930,
+          "height": 576,
+          "segments": 505,
+          "seconds": 2515.877,
+          "ended": true,
+          "error": null
+        }
+      ],
+      "families": [
+        {
+          "family": "paramount_network/clip",
+          "seconds": 2505.877
+        }
+      ],
+      "advertFamilies": [
+        {
+          "family": "pluto_tv_o_o/clip",
+          "seconds": 10
+        }
+      ],
+      "videoFilm": {
+        "seconds": 2505.877,
+        "total": 2515.877,
+        "parts": [
+          {
+            "start": 0,
+            "streamStart": 0,
+            "seconds": 314.743
+          },
+          {
+            "start": 314.743,
+            "streamStart": 314.743,
+            "seconds": 518.6
+          },
+          {
+            "start": 833.343,
+            "streamStart": 833.343,
+            "seconds": 484.8
+          },
+          {
+            "start": 1318.143,
+            "streamStart": 1318.143,
+            "seconds": 309.9
+          },
+          {
+            "start": 1628.043,
+            "streamStart": 1628.043,
+            "seconds": 324.867
+          },
+          {
+            "start": 1952.91,
+            "streamStart": 1952.91,
+            "seconds": 551.167
+          },
+          {
+            "start": 2504.077,
+            "streamStart": 2504.077,
+            "seconds": 1.8
+          }
+        ]
+      },
+      "clipIds": [
+        {
+          "id": "paramount_network/clip/clip",
+          "seconds": 2505.877,
+          "first": 0,
+          "last": 502,
+          "advert": false
+        },
+        {
+          "id": "pluto_tv_o_o/clip/clip",
+          "seconds": 10,
+          "first": 503,
+          "last": 504,
+          "advert": true
+        }
+      ],
+      "audio": {
+        "unanimous": true,
+        "seconds": 2515.877,
+        "byFamilyParts": [
+          314.743,
+          518.6,
+          484.8,
+          309.9,
+          324.867,
+          551.167,
+          1.8
+        ],
+        "byTimeParts": [
+          314.743,
+          518.6,
+          484.8,
+          309.9,
+          324.867,
+          551.167,
+          1.8
+        ],
+        "videoParts": [
+          314.743,
+          518.6,
+          484.8,
+          309.9,
+          324.867,
+          551.167,
+          1.8
+        ],
+        "familyMatches": true,
+        "timeMatches": true,
+        "accepted": true
+      }
+    }
+  }
+]
