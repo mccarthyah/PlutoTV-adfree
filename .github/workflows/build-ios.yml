@@ -1,0 +1,184 @@
+name: Build DwarfBox iOS
+
+run-name: DwarfBox iOS - ${{ github.ref_name }} - ${{ github.sha }}
+
+on:
+  workflow_dispatch:
+
+  push:
+    branches:
+      - main
+      - feature/ios
+    paths:
+      - 'apps/ios/**'
+      - 'packages/core/**'
+      - '.github/workflows/build-ios.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dwarfbox-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check iOS source availability
+        id: source
+        shell: bash
+        run: |
+          if [ -f apps/ios/ios/Podfile ] &&
+             [ -f apps/ios/package-lock.json ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::iOS source is not present on this branch."
+          fi
+
+      - name: Configure Node.js
+        if: steps.source.outputs.available == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/ios/package-lock.json
+
+      - name: Configure build environment
+        if: steps.source.outputs.available == 'true'
+        run: |
+          node --version
+          npm --version
+          xcodebuild -version
+          pod --version
+          echo "Commit: $GITHUB_SHA"
+          echo "Branch: $GITHUB_REF_NAME"
+
+      - name: Install JavaScript dependencies
+        if: steps.source.outputs.available == 'true'
+        working-directory: apps/ios
+        run: npm ci
+
+      - name: Validate production JavaScript bundle
+        if: steps.source.outputs.available == 'true'
+        working-directory: apps/ios
+        run: |
+          mkdir -p "$RUNNER_TEMP/metro"
+
+          npx react-native bundle \
+            --platform ios \
+            --dev false \
+            --entry-file index.js \
+            --bundle-output "$RUNNER_TEMP/metro/main.jsbundle" \
+            --assets-dest "$RUNNER_TEMP/metro/assets"
+
+      - name: Install CocoaPods
+        if: steps.source.outputs.available == 'true'
+        working-directory: apps/ios/ios
+        run: pod install
+
+      - name: Compile unsigned ARM64 application
+        if: steps.source.outputs.available == 'true'
+        working-directory: apps/ios
+        shell: bash
+        run: |
+          set -o pipefail
+
+          xcodebuild \
+            -workspace ios/DwarfBox.xcworkspace \
+            -scheme DwarfBox \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DwarfBoxBuild" \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+
+      - name: Validate compiled application
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          APP="$RUNNER_TEMP/DwarfBoxBuild/Build/Products/Release-iphoneos/DwarfBox.app"
+
+          test -d "$APP"
+          test -f "$APP/Info.plist"
+          test -f "$APP/DwarfBox"
+
+          file "$APP/DwarfBox"
+          lipo -archs "$APP/DwarfBox"
+
+          lipo -verify_arch arm64 "$APP/DwarfBox"
+
+          /usr/libexec/PlistBuddy \
+            -c "Print CFBundleIdentifier" \
+            "$APP/Info.plist"
+
+      - name: Package unsigned IPA
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          APP="$RUNNER_TEMP/DwarfBoxBuild/Build/Products/Release-iphoneos/DwarfBox.app"
+
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          IPA="DwarfBox-iOS-${SHORT_SHA}-unsigned-arm64.ipa"
+
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+
+          ditto "$APP" \
+            "$RUNNER_TEMP/ipa/Payload/DwarfBox.app"
+
+          cd "$RUNNER_TEMP/ipa"
+
+          zip -qry "$GITHUB_WORKSPACE/dist/$IPA" Payload
+
+          cd "$GITHUB_WORKSPACE/dist"
+
+          unzip -tq "$IPA"
+          shasum -a 256 "$IPA" > SHA256SUMS.txt
+
+          {
+            echo "Application: DwarfBox"
+            echo "Platform: iOS"
+            echo "Architecture: ARM64"
+            echo "Signing: Unsigned"
+            echo "Branch: $GITHUB_REF_NAME"
+            echo "Commit: $GITHUB_SHA"
+            echo "Run: $GITHUB_RUN_NUMBER"
+            echo "Built: $(date -u)"
+          } > BUILD-INFO.txt
+
+          ls -lh
+
+          echo "### DwarfBox iOS build complete" >> "$GITHUB_STEP_SUMMARY"
+          echo "- IPA: $IPA" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Architecture: ARM64" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Signing: Unsigned" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload unsigned IPA
+        if: steps.source.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: DwarfBox-iOS-unsigned-arm64
+          path: dist/
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Upload compilation diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DwarfBox-iOS-build-logs
+          path: ${{ runner.temp }}/xcodebuild.log
+          retention-days: 14
+          if-no-files-found: ignore
