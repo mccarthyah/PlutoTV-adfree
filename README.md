@@ -21,3 +21,34 @@ Positions are saved in film time, not counting ads. Diagnostics lists what was r
 - `src/services/adfree.js`: the filter and playlists. `src/services/film.js`: its connection to the app.
 - `native-integration/v0918-adfree/`: the service. The app and `pluto-streamer` must both be 0.9.18.
 - `npm test` runs the filter's tests, which include a real Pluto ad break.
+
+## References
+
+The ad-free filtering was developed from observing Pluto's own traffic —
+boot/session calls, catalogue responses and captured VOD playlists (a real
+ad break is in `tests/adfree.test.mjs`). Two published projects described
+the same problem first; where their rules match ours, credit is due:
+
+- **Streamlink** — the Pluto plugin's ad-segment heuristics: ads are served
+  from `dai.google.com`, or carry `_ad` / `_bumper` / `filler` markers in
+  their addresses. Implemented in `assetOf`
+  (`packages/core/services/adfree.js`).
+  <https://github.com/streamlink/streamlink/blob/master/src/streamlink/plugins/pluto.py>
+- **yt-dlp** — PR #11944, "[ie/plutotv] Fix extractor" (DTrombett): keep the
+  longest run of segments by address family as the film, and don't trust
+  `DISCONTINUITY` tags to mark ads. Our family-total filter follows the
+  same approach.
+  <https://github.com/yt-dlp/yt-dlp/pull/11944>
+
+Consulted during development, but not used:
+
+- **plauto-demandtv-adblock** — reads Pluto's `adBreaks` list from the
+  stitcher's `session.json` and seeks past it. We classify playlist
+  segments instead, so nothing was taken from it.
+  <https://github.com/piijt/plauto-demandtv-adblock>
+- **uAssets #9764** — uBlock Origin filters pruning the same `adBreaks`.
+  <https://github.com/uBlockOrigin/uAssets/issues/9764>
+
+The app skeleton derives from a supplied Tubi 0.5.0 baseline (see top of
+this file). The playlist parsing, filter, local streamer and iOS segment
+hosting are original to this repository.
