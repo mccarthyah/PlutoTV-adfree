@@ -5,7 +5,7 @@ import React, {
 import {
   View, Text, Pressable, TextInput,
   FlatList, Image, StyleSheet,
-  ActivityIndicator, StatusBar
+  ActivityIndicator, StatusBar, ScrollView
 } from 'react-native';
 
 import {
@@ -33,6 +33,10 @@ import {
 import {
   readLibrary, writeLibrary
 } from '../../packages/core/storage';
+
+import {
+  liveSource, vodSource, probeManifest
+} from '../../packages/core/services/session';
 
 const tabs = [
   'Home', 'Live', 'Movies',
@@ -64,6 +68,16 @@ function Player({item, resume, save, close}) {
   const loaded = useRef(false);
   const ended = useRef(false);
   const [error, setError] = useState('');
+  const [buffering, setBuffering] = useState(true);
+  const [diagnostics, setDiagnostics] = useState(
+    item.manifestStatus || 'Preparing playback'
+  );
+
+  function safeError(e) {
+    return String(e || 'Unknown playback error')
+      .replace(/https?:[^\s"<>]+/gi, '[stream URL redacted]')
+      .replace(/Bearer\s+[^\s]+/gi, '[redacted]');
+  }
 
   function persist() {
     if (
@@ -88,12 +102,22 @@ function Player({item, resume, save, close}) {
 
       <Video
         ref={video}
-        source={{uri: item.uri}}
+        source={{
+          uri: item.uri,
+          ...(item.streamFormat === 'hls'
+            ? {type: 'm3u8'} : {})
+        }}
         style={{flex: 1}}
         controls
         resizeMode="contain"
         onLoad={e => {
           loaded.current = true;
+          setBuffering(false);
+          setDiagnostics(
+            'Loaded · ' +
+            Math.round(e.duration || 0) +
+            ' seconds'
+          );
 
           if (
             resume > 0 &&
@@ -117,8 +141,18 @@ function Player({item, resume, save, close}) {
           ended.current = true;
           if (item.type !== 'live') save(item.id, 0);
         }}
-        onError={() => {
-          setError('Playback failed. Return and try again.');
+        onLoadStart={() => setBuffering(true)}
+        onBuffer={e => setBuffering(e.isBuffering)}
+        onError={e => {
+          setBuffering(false);
+          const err = e?.error || {};
+          setError(safeError([
+            err.errorDomain,
+            err.errorCode,
+            err.errorString,
+            err.localizedDescription,
+            err.localizedFailureReason
+          ].filter(Boolean).join(' · ')));
         }}
       />
 
@@ -127,7 +161,15 @@ function Player({item, resume, save, close}) {
         onPress={() => video.current?.presentFullscreenPlayer()}
       />
 
-      {!!error && <Text style={s.text}>{error}</Text>}
+      {buffering && !error && (
+        <ActivityIndicator color="#65baff"/>
+      )}
+
+      <Text style={s.muted}>{diagnostics}</Text>
+
+      {!!error && (
+        <Text selectable style={s.error}>{error}</Text>
+      )}
     </SafeAreaView>
   );
 }
@@ -145,6 +187,9 @@ function Mobile() {
   const [season, setSeason] = useState(0);
   const [playing, setPlaying] = useState(null);
   const [resume, setResume] = useState(0);
+  const [opening, setOpening] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const playRequest = useRef(0);
 
   const request = useRef(0);
   const detail = useRef(0);
@@ -236,6 +281,9 @@ function Mobile() {
   async function select(item) {
     const id = ++detail.current;
 
+    playRequest.current++;
+    setOpening(false);
+    setExpanded(false);
     setSelected(item);
     setSeason(0);
     setMessage('');
@@ -267,20 +315,68 @@ function Mobile() {
     }
   }
 
-  function play(item, pos = 0) {
+  async function play(item, pos = 0) {
+    const id = ++playRequest.current;
+    setOpening(true);
+    setMessage('Preparing playback...');
+
     try {
       const sources = (item.sources || []).filter(x =>
+        x && typeof x.uri === 'string' &&
         x.format !== 'dash' &&
         !/\.mpd(?:\?|$)/i.test(x.uri)
       );
 
-      const resolved = resolvePlayback({
-        ...item,
-        sources
-      });
+      let uri;
+      let streamFormat;
+      let manifestStatus = '';
+
+      if (item.type === 'live') {
+        setMessage('Initializing live session...');
+        uri = await liveSource(item.id);
+        streamFormat = 'hls';
+
+      } else if (
+        item.plutoVod ||
+        sources.some(x =>
+          /\/stitch\/hls\/episode\//i.test(x.uri)
+        )
+      ) {
+        setMessage('Initializing on-demand session...');
+        uri = await vodSource(item);
+        streamFormat = 'hls';
+
+      } else {
+        const resolved = resolvePlayback({
+          ...item, sources
+        });
+
+        uri = resolved.uri;
+        streamFormat =
+          /\.m3u8(?:\?|$)/i.test(uri)
+            ? 'hls' : 'mp4';
+      }
+
+      if (streamFormat === 'hls') {
+        setMessage('Checking HLS stream...');
+        manifestStatus = await probeManifest(uri);
+
+        if (!/^Manifest HTTP 200 · HLS (master|media)$/
+          .test(manifestStatus)) {
+          throw new Error(manifestStatus);
+        }
+      }
+
+      if (id !== playRequest.current) return;
 
       setResume(item.type === 'live' ? 0 : pos);
-      setPlaying(resolved);
+
+      setPlaying({
+        ...item,
+        uri,
+        streamFormat,
+        manifestStatus
+      });
 
       setLibrary(v => ({
         ...v,
@@ -291,8 +387,19 @@ function Mobile() {
       }));
 
       setMessage('');
+
     } catch (e) {
-      setMessage(String(e));
+      if (id === playRequest.current) {
+        setMessage(
+          'Playback setup: ' +
+          String(e.message || e)
+            .replace(/https?:[^\s"<>]+/gi, '[redacted]')
+        );
+      }
+    } finally {
+      if (id === playRequest.current) {
+        setOpening(false);
+      }
     }
   }
 
@@ -349,7 +456,12 @@ function Mobile() {
         {!!item.artwork && (
           <Image
             source={{uri: item.artwork}}
-            style={s.art}
+            resizeMode={item.type === 'live'
+              ? 'contain' : 'cover'}
+            style={[
+              s.art,
+              item.type === 'live' && s.channelArt
+            ]}
           />
         )}
 
@@ -378,9 +490,15 @@ function Mobile() {
     <SafeAreaView style={s.root}>
       <StatusBar barStyle="light-content"/>
 
-      <Text style={s.brand}>DwarfBox</Text>
+      <View style={s.header}>
+        <Image
+          source={require('./assets/dwarfbox.png')}
+          style={s.logo}
+          resizeMode="contain"
+        />
+      </View>
 
-      {(!ready || busy) &&
+      {(!ready || busy || opening) &&
         <ActivityIndicator color="#65baff"/>}
 
       {!!message &&
@@ -390,15 +508,27 @@ function Mobile() {
         <>
           <Button title="Back" onPress={() => {
             detail.current++;
+            playRequest.current++;
+            setOpening(false);
             setSelected(null);
             setMessage('');
           }}/>
 
           <Text style={s.heading}>{selected.title}</Text>
 
-          <Text style={s.muted}>
+          <Text
+            style={s.muted}
+            numberOfLines={expanded ? undefined : 3}>
             {selected.description}
           </Text>
+
+          {!!selected.description && (
+            <Pressable onPress={() => setExpanded(v => !v)}>
+              <Text style={s.link}>
+                {expanded ? 'Show less' : 'Read more'}
+              </Text>
+            </Pressable>
+          )}
 
           <Button
             title={
@@ -411,19 +541,21 @@ function Mobile() {
 
           {selected.type === 'series' ? (
             <>
-              <FlatList
-                horizontal
-                style={{flexGrow: 0}}
-                data={selected.seasons || []}
-                keyExtractor={(_, i) => String(i)}
-                renderItem={({item, index}) => (
-                  <Button
-                    title={'Season ' + item.number}
-                    active={season === index}
-                    onPress={() => setSeason(index)}
-                  />
-                )}
-              />
+              <View style={s.selector}>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={s.selectorContent}>
+                  {(selected.seasons || []).map((item, index) => (
+                    <Button
+                      key={String(index)}
+                      title={'Season ' + (item.number || index + 1)}
+                      active={season === index}
+                      onPress={() => setSeason(index)}
+                    />
+                  ))}
+                </ScrollView>
+              </View>
 
               <FlatList
                 data={
@@ -475,20 +607,6 @@ function Mobile() {
         </>
       ) : (
         <>
-          <View style={s.row}>
-            {tabs.map(t => (
-              <Button
-                key={t}
-                title={t}
-                active={tab === t}
-                onPress={() => {
-                  setTab(t);
-                  setCategory('All');
-                }}
-              />
-            ))}
-          </View>
-
           {tab === 'Search' && (
             <TextInput
               style={s.input}
@@ -499,27 +617,50 @@ function Mobile() {
             />
           )}
 
-          <FlatList
-            horizontal
-            style={{flexGrow: 0}}
-            data={categories}
-            keyExtractor={x => x}
-            renderItem={({item}) => (
-              <Button
-                title={item}
-                active={category === item}
-                onPress={() => setCategory(item)}
-              />
-            )}
-          />
+          <View style={s.selector}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={s.selectorContent}>
+              {categories.map(item => (
+                <Button
+                  key={item}
+                  title={item}
+                  active={category === item}
+                  onPress={() => setCategory(item)}
+                />
+              ))}
+            </ScrollView>
+          </View>
 
           <FlatList
             data={list}
             keyExtractor={(x, i) => x.id + ':' + i}
             renderItem={card}
+            style={{flex: 1}}
             refreshing={busy}
             onRefresh={() => refresh()}
           />
+
+          <View style={s.navigation}>
+            {tabs.map(t => (
+              <Pressable
+                key={t}
+                accessibilityRole="tab"
+                accessibilityState={{selected: tab === t}}
+                style={s.navItem}
+                onPress={() => {
+                  setTab(t);
+                  setCategory('All');
+                  setMessage('');
+                }}>
+                <Text style={[
+                  s.navText,
+                  tab === t && s.navActive
+                ]}>{t}</Text>
+              </Pressable>
+            ))}
+          </View>
         </>
       )}
     </SafeAreaView>
@@ -547,16 +688,17 @@ const s = StyleSheet.create({
     marginBottom: 8
   },
   heading: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: 'bold',
     color: 'white'
   },
   text: {
     color: 'white',
-    fontSize: 15
+    fontSize: 14
   },
   muted: {
     color: '#bbb',
+    fontSize: 13,
     marginVertical: 4
   },
   row: {
@@ -564,8 +706,11 @@ const s = StyleSheet.create({
     flexWrap: 'wrap'
   },
   button: {
-    padding: 10,
-    margin: 3,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    minHeight: 40,
+    justifyContent: 'center',
+    margin: 2,
     backgroundColor: '#252525',
     borderRadius: 8,
     borderWidth: 1,
@@ -586,6 +731,57 @@ const s = StyleSheet.create({
     width: 65,
     height: 85,
     borderRadius: 5
+  },
+  header: {
+    height: 58,
+    justifyContent: 'center',
+    alignItems: 'center'
+  },
+  logo: {
+    width: 170,
+    height: 54
+  },
+  selector: {
+    height: 54,
+    flexShrink: 0
+  },
+  selectorContent: {
+    alignItems: 'center',
+    paddingHorizontal: 2
+  },
+  channelArt: {
+    width: 72,
+    height: 48
+  },
+  navigation: {
+    flexDirection: 'row',
+    borderTopWidth: 1,
+    borderColor: '#333',
+    backgroundColor: '#181818',
+    minHeight: 52
+  },
+  navItem: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center'
+  },
+  navText: {
+    color: '#999',
+    fontSize: 11,
+    fontWeight: '600'
+  },
+  navActive: {
+    color: '#65baff'
+  },
+  link: {
+    color: '#65baff',
+    fontSize: 13,
+    paddingVertical: 5
+  },
+  error: {
+    color: '#ff7777',
+    fontSize: 13,
+    padding: 8
   },
   input: {
     color: 'white',
