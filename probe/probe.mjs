@@ -9,7 +9,7 @@ const note = msg => console.log('::notice::' + String(msg).replace(/[\r\n]+/g, '
 
 async function bootSession({serverSideAds = true, country = null} = {}) {
   const clientID = '11111111-2222-4333-8444-555555555555';
-  const params = {appName: 'web', appVersion: '1.0.0', deviceVersion: '145.0.0', deviceModel: 'web',
+  const params = {appName: 'web', appVersion: '1.0.0', deviceVersion: '145.0.0', deviceModel: 'web', deviceModel: 'web',
     deviceMake: 'chrome', deviceType: 'web', clientID, clientModelNumber: '1.0.0', serverSideAds,
     notificationVersion: 1, appLaunchCount: 1};
   if (country) params.country = country;
@@ -178,77 +178,119 @@ async function seriesEpisode(session, seriesId, seasonNo, epNo) {
   return eps.find(({e, season}) => Number(season) === Number(seasonNo) && Number(e.number ?? e.episodeNumber) === Number(epNo)) || eps[0];
 }
 
-async function searchAndProbe(label, session, results, {limitSpider = 2} = {}) {
-  const items = await catalogueItems(session);
-  results.push({label, region: session.region, countryCode: session.countryCode, serverSideAds: session.serverSideAds,
-    catalogueItems: items.length,
-    spiderFound: items.filter(x => /spider-man/i.test(x.name || '')).map(x => x.name),
-    southParkFound: items.filter(x => /south park/i.test(x.name || '')).map(x => x.name + ' (' + (x.type || '?') + ')')});
-  note(`[${label}] region ${session.region}/${session.countryCode} items ${items.length}`);
-  let probes = 0;
-  for (const x of items.filter(x => /spider-man/i.test(x.name || '')).slice(0, limitSpider)) {
-    if (stitchedId(x)) { results.push(await probeTitle(label, session, x.name, stitchedId(x), Number(x.duration || 0) / 1000)); probes++; }
+const sample = (arr, n) => {
+  if (arr.length <= n) return [...arr];
+  const out = [], step = arr.length / n;
+  for (let i = 0; i < n; i++) out.push(arr[Math.floor(i * step)]);
+  return out;
+};
+
+async function pool(items, n, fn) {
+  const out = [];
+  let i = 0;
+  async function worker() {
+    while (i < items.length) {
+      const cur = items[i++];
+      try { out.push(await fn(cur)); } catch (e) { out.push({error: String(e.message || e), title: cur.title}); }
+    }
   }
-  for (const x of items.filter(x => /south park/i.test(x.name || '')).slice(0, 2)) {
-    try {
-      if (x.seriesID && (x.type === 'series' || (x.seasonsNumbers || []).length)) {
-        const ep = await seriesEpisode(session, x.seriesID, 1, 1);
-        if (ep?.e && stitchedId(ep.e)) { results.push(await probeTitle(label, session, x.name + ' S1E1 ' + (ep.e.name || ''), stitchedId(ep.e), Number(ep.e.duration || 0) / 1000)); probes++; }
-      } else if (stitchedId(x)) { results.push(await probeTitle(label, session, x.name, stitchedId(x), Number(x.duration || 0) / 1000)); probes++; }
-    } catch (e) { note(`[${label}] south park lookup failed: ` + e.message); }
-  }
-  return {items, probes};
+  await Promise.all(Array.from({length: n}, worker));
+  return out;
 }
 
-async function surveyTitle(session, x) {
-  const uri = stitchUri(session, stitchedId(x));
-  const rec = {title: x.name, expectedSeconds: Number(x.duration || 0) / 1000};
-  try {
-    const top = await get(uri);
-    const master = parseMaster(top.text, top.url || uri);
-    if (!master.variants.length) { rec.error = 'no variants'; return rec; }
-    const r = await get(master.variants[0].uri);
-    const media = parseMedia(r.text, r.url || master.variants[0].uri);
-    rec.total = round(media.seconds);
-    rec.segments = media.segments.length;
-    rec.firstPattern = media.segments[0] ? (/dai\.google\.com/i.test(media.segments[0].uri) ? 'dai'
-      : /\/p\(/.test(media.segments[0].uri) ? 'jit' : assetOf(media.segments[0].uri).programme ? 'clip' : 'other') : 'none';
-    const totals = {}, advertTotals = {};
-    media.segments.forEach(s2 => {
-      const a = assetOf(s2.uri);
-      if (a.advert) advertTotals[a.family] = (advertTotals[a.family] || 0) + s2.duration;
-      else totals[a.family] = (totals[a.family] || 0) + s2.duration;
-    });
-    rec.familyCount = Object.keys(totals).length;
-    rec.topFamilies = Object.entries(totals).sort((a2, b2) => b2[1] - a2[1]).slice(0, 4).map(([f, v]) => ({f: f.slice(0, 40), s: round(v)}));
-    rec.advertSeconds = round(Object.values(advertTotals).reduce((a2, b2) => a2 + b2, 0));
-    const keep = filmSegments(media.segments);
-    rec.keptSeconds = round(keep.reduce((sum, k, idx) => sum + (k ? media.segments[idx].duration : 0), 0));
-    // Asset runs: consecutive segments with the same family+id.
+// Cheap screen: master + first video playlist only. Flags anything whose film packaging
+// might defeat filmSegments (JIT pattern, many families, low kept ratio).
+async function screenTitle(session, cand) {
+  const uri = stitchUri(session, cand.episodeId);
+  const rec = {kind: cand.kind, title: cand.title, cat: cand.cat, episodeId: cand.episodeId,
+    expectedSeconds: cand.expectedSeconds};
+  const top = await get(uri);
+  const master = parseMaster(top.text, top.url || uri);
+  if (!master.variants.length) { rec.error = 'no variants'; return rec; }
+  const r = await get(master.variants[0].uri);
+  const media = parseMedia(r.text, r.url || master.variants[0].uri);
+  rec.total = round(media.seconds);
+  rec.segments = media.segments.length;
+  const firstSeg = media.segments[0];
+  rec.firstPattern = !firstSeg ? 'none' : (/dai\.google\.com/i.test(firstSeg.uri) ? 'dai'
+    : /\/p\(/.test(firstSeg.uri) ? 'jit' : assetOf(firstSeg.uri).programme ? 'clip' : 'other');
+  const totals = {}, advertTotals = {}, samples = {};
+  media.segments.forEach(s2 => {
+    const a = assetOf(s2.uri);
+    if (!(a.family in samples)) samples[a.family] = s2.uri.slice(0, 400);
+    if (a.advert) advertTotals[a.family] = (advertTotals[a.family] || 0) + s2.duration;
+    else totals[a.family] = (totals[a.family] || 0) + s2.duration;
+  });
+  rec.familyCount = Object.keys(totals).length;
+  rec.topFamilies = Object.entries(totals).sort((a2, b2) => b2[1] - a2[1]).slice(0, 4).map(([f, v]) => ({f: f.slice(0, 40), s: round(v)}));
+  rec.advertSeconds = round(Object.values(advertTotals).reduce((a2, b2) => a2 + b2, 0));
+  const keep = filmSegments(media.segments);
+  rec.keptSeconds = round(keep.reduce((sum, k, idx) => sum + (k ? media.segments[idx].duration : 0), 0));
+  rec.flags = [];
+  if (rec.firstPattern === 'jit') rec.flags.push('jit-pattern');
+  if (rec.total > 0 && rec.keptSeconds < 0.9 * rec.total) rec.flags.push('low-keep-total');
+  if (rec.expectedSeconds > 0 && rec.keptSeconds < 0.65 * rec.expectedSeconds) rec.flags.push('low-keep-expected');
+  if (rec.familyCount > 3) rec.flags.push('many-families');
+  if (rec.flags.length) {
+    rec.firstSegUri = firstSeg ? firstSeg.uri.slice(0, 400) : null;
+    rec.familySamples = Object.entries(samples).slice(0, 8);
     rec.runs = [];
     let run = null;
     media.segments.forEach(s2 => {
       const a = assetOf(s2.uri);
       const key = a.family + '/' + a.id;
       if (run && run.key === key) { run.seconds += s2.duration; }
-      else { run = {key: key.slice(0, 50), seconds: s2.duration, programme: a.programme, advert: a.advert}; rec.runs.push(run); }
+      else { run = {key: key.slice(0, 60), seconds: s2.duration, programme: a.programme, advert: a.advert}; rec.runs.push(run); }
     });
-    rec.runs = rec.runs.slice(0, 14).map(r2 => ({...r2, seconds: round(r2.seconds)}));
     rec.runCount = rec.runs.length;
-  } catch (e) { rec.error = String(e.message || e); }
-  note(`Survey ${rec.title.slice(0, 40)}: pattern=${rec.firstPattern} families=${rec.familyCount} kept=${rec.keptSeconds}/${rec.total} expected=${rec.expectedSeconds}`);
+    rec.runs = rec.runs.slice(0, 48).map(r2 => ({...r2, seconds: round(r2.seconds)}));
+    note(`FLAGGED ${cand.kind} ${cand.title.slice(0, 40)}: ${rec.flags.join(',')} pattern=${rec.firstPattern} families=${rec.familyCount} kept=${rec.keptSeconds}/${rec.total} exp=${rec.expectedSeconds}`);
+  }
   return rec;
 }
 
 async function main() {
   const results = [];
-  const appUS = await bootSession({serverSideAds: true});
-  const items = await catalogueItems(appUS);
-  results.push({label: 'catalogue', items: items.length, region: appUS.region});
-  const movies = items.filter(x => stitchedId(x) && x.type === 'movie');
-  const picks = [];
-  for (let i = 0; i < movies.length && picks.length < 36; i += Math.max(1, Math.floor(movies.length / 36))) picks.push(movies[i]);
-  for (const x of picks) results.push(await surveyTitle(appUS, x));
+  const session = await bootSession({serverSideAds: true});
+  const items = await catalogueItems(session);
+  results.push({label: 'catalogue', items: items.length, region: session.region, countryCode: session.countryCode});
+
+  const directMovies = items.filter(x => stitchedId(x) && x.type === 'movie');
+  const directEps = items.filter(x => stitchedId(x) && x.type !== 'movie' && x.type !== 'series');
+  const seriesItems = items.filter(x => !stitchedId(x) && x.seriesID);
+  note(`Catalogue: ${items.length} items, movies ${directMovies.length}, direct episodes ${directEps.length}, series ${seriesItems.length}`);
+
+  const candidates = [];
+  const seen = new Set();
+  const add = c => { if (c.episodeId && !seen.has(c.episodeId)) { seen.add(c.episodeId); candidates.push(c); } };
+  for (const x of sample(directMovies, 250))
+    add({kind: 'movie', title: x.name, cat: x._cat, episodeId: stitchedId(x), expectedSeconds: Number(x.duration || 0) / 1000});
+  for (const x of sample(directEps, 150))
+    add({kind: x.type || 'episode', title: x.name, cat: x._cat, episodeId: stitchedId(x), expectedSeconds: Number(x.duration || 0) / 1000});
+  let seriesResolved = 0;
+  for (const x of sample(seriesItems, 200)) {
+    try {
+      const ep = await seriesEpisode(session, x.seriesID, 1, 1);
+      if (ep?.e && stitchedId(ep.e)) {
+        add({kind: 'episode', title: (x.name || 'series') + ' S1E1 ' + (ep.e.name || ''), cat: x._cat,
+          episodeId: stitchedId(ep.e), expectedSeconds: Number(ep.e.duration || 0) / 1000});
+        seriesResolved++;
+      }
+    } catch (e) { note(`series lookup failed ${x.name}: ${e.message}`); }
+  }
+  note(`Candidates: ${candidates.length} (series S1E1 resolved ${seriesResolved})`);
+
+  const screens = await pool(candidates, 8, c => screenTitle(session, c));
+  results.push(...screens);
+  const flagged = screens.filter(s2 => s2.flags && s2.flags.length);
+  note(`Screened ${screens.length}, flagged ${flagged.length}: ${flagged.map(f => f.title.slice(0, 30)).join(' | ')}`);
+
+  for (const f of flagged) {
+    results.push(await probeTitle('flagged:' + f.flags.join('+'), session, f.title, f.episodeId, f.expectedSeconds));
+  }
+  const jitCount = screens.filter(s2 => s2.firstPattern === 'jit').length;
+  note(`Done. jit-pattern screens: ${jitCount}. Full probes: ${flagged.length}.`);
+
   const {writeFileSync} = await import('node:fs');
   writeFileSync('probe-results.json', JSON.stringify(results, null, 2) + '\n');
   note('Wrote probe-results.json with ' + results.length + ' records');
