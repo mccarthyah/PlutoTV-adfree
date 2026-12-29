@@ -1,13 +1,14 @@
 {
-  "name": "nativeapp",
-  "version": "0.5.2",
+  "name": "dwarfbox-webos",
+  "version": "0.9.23",
   "private": true,
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "start": "react-native start --host 0.0.0.0",
     "webos": "react-native run-webos",
     "webos:dev": "react-native dev-webos",
-    "webos:log": "react-native log-webos"
+    "webos:log": "react-native log-webos",
+    "build:webos": "./scripts/build-webos.sh"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "^2.2.0",
