@@ -1,34 +1,32 @@
+# OS / editor
+.DS_Store
+Thumbs.db
 
-*archive*/
-*backup*/
+# Dependencies and build output
+node_modules/
 build/
-# Build and installation artifacts
+dist/
 .cache/
 coverage/
-# Credentials
-# Credentials and signing
-dist/
-.DS_Store
-.env
-.env.*
-# Generated files
-# Historical development artifacts
-# Historical development files
-*.ipa
-*.ipk
-*.key
 *.log
-*.mobileprovision
+
+# Local webOS tooling
+.webos-device
 native-integration/bin/
 native-integration/cli/node_modules/
 native-integration/ipk/
-node_modules/
-# Operating system
-# Operating system files
+
+# Packaged apps (publish as GitHub Release assets, do not commit)
+*.ipk
+*.ipa
+*.zip
+*.tar.gz
+
+# Secrets and signing material
+.env
+.env.*
+*.key
 *.p12
 *.p8
 *.pem
-*.tar.gz
-Thumbs.db
-.webos-device
-*.zip
+*.mobileprovision

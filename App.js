@@ -49,7 +49,7 @@ import {
   clearCache,
 } from './src/services/cache';
 
-const VERSION = '0.5.2';
+const VERSION = '0.9.23';
 const PAGE_SIZE = 20;
 
 const C = {

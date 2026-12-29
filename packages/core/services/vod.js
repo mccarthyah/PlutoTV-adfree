@@ -4,7 +4,10 @@ const arr=x=>Array.isArray(x)?x:[];
 const id=x=>String(x._id||x.id||'');
 function item(x,genre,type='movie') {
  const sources=arr(x.stitched?.urls).map(s=>({uri:s.url||s.uri,format:'hls'})).filter(s=>typeof s.uri==='string'&&/^https:\/\//i.test(s.uri));
- return {id:id(x),title:x.name||x.title||'',type,genre:x.genre||genre,categories:[genre],featured:!!x.featured,description:x.description||x.summary||'',year:x.year||'',runtime:x.duration?Math.round(Number(x.duration)/60000)+' min':'',expectedSeconds:Number(x.duration||0)/1000,artwork:x.poster?.path||x.covers?.[0]?.url||x.thumbnail?.path||'',sources,plutoVod:true,number:x.number||x.episodeNumber};
+ // duration is the broadcast slot (film + ad load, rounded up to a grid); expectedSeconds must be the film's own runtime
+ const runtimes=[x.originalContentDuration,x.duration].map(Number).filter(v=>v>0);
+ const expectedSeconds=runtimes.length?Math.min(...runtimes)/1000:0;
+ return {id:id(x),title:x.name||x.title||'',type,genre:x.genre||genre,categories:[genre],featured:!!x.featured,description:x.description||x.summary||'',year:x.year||'',runtime:x.duration?Math.round(Number(x.duration)/60000)+' min':'',expectedSeconds,artwork:x.poster?.path||x.covers?.[0]?.url||x.thumbnail?.path||'',sources,plutoVod:true,number:x.number||x.episodeNumber};
 }
 export async function fetchVod(){
  const d=await vodJSON(base+'categories?includeItems=true&deviceType=web');

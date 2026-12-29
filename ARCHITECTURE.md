@@ -20,6 +20,7 @@ packages/core contains reusable application logic:
 - Networking
 - Session management
 - Source selection
+- Ad-free film playlists
 - Catalogue caching
 - Library persistence
 
