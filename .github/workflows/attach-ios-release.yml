@@ -1,0 +1,56 @@
+name: Attach iOS IPA to a GitHub release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to update (for example v0.9.23)
+        required: true
+        type: string
+      ios_run_id:
+        description: ID of the successful Build DwarfBox iOS run to take the IPA from
+        required: true
+        type: string
+      ios_version:
+        description: iOS marketing version used in the asset filename
+        required: true
+        default: "0.1.8"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download iOS artifact from build run
+        uses: actions/download-artifact@v4
+        with:
+          name: DwarfBox-iOS-unsigned-arm64
+          run-id: ${{ inputs.ios_run_id }}
+          github-token: ${{ github.token }}
+          path: ios-artifact
+
+      - name: Stage release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          gh release download "${{ inputs.tag }}" --pattern '*.ipk' --dir release-assets
+          IPA_SRC="$(find ios-artifact -name '*.ipa' -type f | head -n 1)"
+          test -n "$IPA_SRC"
+          cp "$IPA_SRC" "release-assets/DwarfBox-iOS-${{ inputs.ios_version }}-unsigned-arm64.ipa"
+          (cd release-assets && sha256sum *.ipk *.ipa > SHA256SUMS)
+          ls -lh release-assets
+          cat release-assets/SHA256SUMS
+
+      - name: Upload assets to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release upload "${{ inputs.tag }}" release-assets/* --clobber
