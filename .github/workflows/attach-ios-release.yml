@@ -1,4 +1,4 @@
-name: Attach iOS IPA to a GitHub release
+name: Publish release assets
 
 on:
   workflow_dispatch:
@@ -21,10 +21,25 @@ permissions:
   contents: write
 
 jobs:
-  attach:
+  publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
+      - name: Check out the release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Build webOS package
+        run: ./scripts/build-webos.sh
+
       - name: Download iOS artifact from build run
         uses: actions/download-artifact@v4
         with:
@@ -34,13 +49,10 @@ jobs:
           path: ios-artifact
 
       - name: Stage release assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           mkdir -p release-assets
-          gh release download "${{ inputs.tag }}" --pattern '*.ipk' --dir release-assets
+          cp dist/webos/*.ipk release-assets/
           IPA_SRC="$(find ios-artifact -name '*.ipa' -type f | head -n 1)"
           test -n "$IPA_SRC"
           cp "$IPA_SRC" "release-assets/DwarfBox-iOS-${{ inputs.ios_version }}-unsigned-arm64.ipa"
